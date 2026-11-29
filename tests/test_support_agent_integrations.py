@@ -37,7 +37,9 @@ def test_ready_and_status_report_hf_hub_model_ids():
     assert rd["rewriter_model_id"] == st["rewriter_model_id"]
 
 
-def test_openai_sdk_header_gateway_restore_mode():
+def test_openai_sdk_header_gateway_restore_mode(monkeypatch):
+    # No upstream is configured here, so explicitly enable the opt-in demo assistant.
+    monkeypatch.setenv("IG_DEMO_MODE", "true")
     """Verify 1-line OpenAI SDK header integration restores customer reply while keeping CRM log zero-PII."""
     sdk = InferenceGuardSupportClient(privacy_mode="business_support", restore_mode="gateway")
     sid = f"sdk-{secrets.token_hex(4)}"
@@ -85,7 +87,9 @@ def test_openai_sdk_header_gateway_restore_mode():
     assert "Order #88412" in crm_dump
 
 
-def test_zendesk_support_webhook_with_crm_context_and_jurisdiction():
+def test_zendesk_support_webhook_with_crm_context_and_jurisdiction(monkeypatch):
+    # No upstream is configured here, so explicitly enable the opt-in demo assistant.
+    monkeypatch.setenv("IG_DEMO_MODE", "true")
     """Verify POST /v1/support/webhook blind-indexes CRM records and returns dual outputs."""
     ticket_id = f"ZD-{secrets.token_hex(3)}"
     sec = secrets.token_hex(16)
