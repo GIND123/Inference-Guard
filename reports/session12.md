@@ -144,7 +144,10 @@ Merge the 4 stacked PRs into `main`, complete the final demo dry run using `laun
   - (To be added)
 
 - **Bingqi Lian (Operations):**
-  - (To be added)
+  - **Final release-evidence audit:** Re-ran the Operations release contract from a clean checkout and found that the committed Session 11 snapshot reported `READY` even though two registered evidence paths no longer existed. The fresh checker correctly returned `BLOCKED`, exposing release-evidence drift before final submission.
+  - **Final release contract and provenance binding:** Added `configs/operations/final_release.yaml` and regenerated the release evidence against the finalized model stack. The audit binds the web and held-out ModernBERT roles, hosted Qwen rewriter, and Phi-4 adversary to the verified model manifest and the committed PromptPAI held-out benchmark. It also records SHA-256 hashes for the evaluation artifacts and checks the held-out split, sample count, attacker mode, model identities, and reportability.
+  - **Reproducible release freeze:** Added `scripts/check_release_snapshot.py` so the committed final release snapshot must exactly match a fresh checker run. The final state is reproducible from the current checkout: all six release checks pass, the fresh status is `READY`, and the committed snapshot is `MATCH`. The remaining provenance limitation is recorded as a warning because the held-out benchmark identifies the Qwen repository but does not independently record its exact revision.
+  - **Validation:** Final Operations tests passed 13/13, all six final release checks pass, and the committed release snapshot exactly matches a fresh checker run (`READY` / `MATCH`). `git diff --check` was clean. Final repository-wide regression will be recorded after the pending #117 test updates are merged into `main`.
 
 ## Lean canvas changes (if any)
 

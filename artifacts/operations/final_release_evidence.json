@@ -1,0 +1,74 @@
+{
+  "schema_version": "final_release_evidence_v1",
+  "release_id": "final_demo_release",
+  "overall_status": "READY",
+  "checks": {
+    "manifest_contract": {
+      "status": "PASS",
+      "blocking_reasons": [],
+      "warnings": []
+    },
+    "runtime_role_alignment": {
+      "status": "PASS",
+      "blocking_reasons": [],
+      "warnings": []
+    },
+    "manifest_verification": {
+      "status": "PASS",
+      "blocking_reasons": [],
+      "warnings": []
+    },
+    "evaluation_registry": {
+      "status": "PASS",
+      "blocking_reasons": [],
+      "warnings": [
+        "rewriter: evaluation artifact does not independently record the model revision; release identity is bound through the verified manifest."
+      ]
+    },
+    "risk_evidence_usability": {
+      "status": "PASS",
+      "blocking_reasons": [],
+      "warnings": []
+    },
+    "heldout_reportability": {
+      "status": "PASS",
+      "blocking_reasons": [],
+      "warnings": []
+    }
+  },
+  "provenance": {
+    "web_risk_runtime_model_id": "AT707/inferenceguard-modernbert-risk",
+    "web_risk_manifest_model_id": "AT707/inferenceguard-modernbert-risk",
+    "heldout_risk_runtime_model_id": "AT707/inferenceguard-modernbert-risk",
+    "heldout_risk_manifest_model_id": "AT707/inferenceguard-modernbert-risk",
+    "rewriter_runtime_model_id": "AT707/inferenceguard-rewriter-v1",
+    "rewriter_manifest_model_id": "AT707/inferenceguard-rewriter-v1",
+    "heldout_adversary_runtime_model_id": "microsoft/Phi-4-mini-instruct",
+    "web_risk_manifest_revision": "4cecb3c90e84112ce5a5e3ed173060a1ab9609a7",
+    "web_risk_manifest_verified": true,
+    "heldout_risk_manifest_revision": "4cecb3c90e84112ce5a5e3ed173060a1ab9609a7",
+    "heldout_risk_manifest_verified": true,
+    "rewriter_manifest_revision": "a84ca5623236ebdc325128e44baa25ec5494d592",
+    "rewriter_manifest_verified": true,
+    "web_risk_evaluation_artifact_sha256": "ada70b34c27e71fa4729035b6651c72f64b950486bbe4939a2c62796b9d73189",
+    "web_risk_evaluation_model_id": "AT707/inferenceguard-modernbert-risk",
+    "web_risk_evaluation_revision": "4cecb3c90e84112ce5a5e3ed173060a1ab9609a7",
+    "heldout_risk_evaluation_artifact_sha256": "ada70b34c27e71fa4729035b6651c72f64b950486bbe4939a2c62796b9d73189",
+    "heldout_risk_evaluation_model_id": "AT707/inferenceguard-modernbert-risk",
+    "heldout_risk_evaluation_revision": "4cecb3c90e84112ce5a5e3ed173060a1ab9609a7",
+    "rewriter_evaluation_artifact_sha256": "b3b8716a3d5c6d9d824b3af594440fb3cf9d1f04bf96c8b8e827580b8b8890ca",
+    "rewriter_evaluation_model_id": "AT707/inferenceguard-rewriter-v1",
+    "rewriter_evaluation_revision": null,
+    "web_risk_unusable_bands": [],
+    "heldout_risk_unusable_bands": [],
+    "heldout_result_artifact_sha256": "b3b8716a3d5c6d9d824b3af594440fb3cf9d1f04bf96c8b8e827580b8b8890ca",
+    "heldout_result_split": "test",
+    "heldout_result_sample_count": 50,
+    "heldout_result_risk_model_id": "AT707/inferenceguard-modernbert-risk",
+    "heldout_result_rewriter_model_id": "AT707/inferenceguard-rewriter-v1"
+  },
+  "blocking_reasons": [],
+  "warnings": [
+    "evaluation_registry: rewriter: evaluation artifact does not independently record the model revision; release identity is bound through the verified manifest."
+  ]
+}

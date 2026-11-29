@@ -1,0 +1,84 @@
+schema_version: final_release_evidence_v1
+release_id: final_demo_release
+
+sources:
+  model_manifest: artifacts/model_manifest.json
+  compose_file: docker-compose.yml
+  evaluation_runner: src/evaluation/run.py
+
+roles:
+
+  web_risk:
+    manifest_role: risk_modernbert_web
+
+    runtime:
+      source: compose
+      key: RISK_MODEL_ID
+
+    evaluation_artifact:
+      path: artifacts/risk_eval/inferenceguard-modernbert-risk_val_2026-11-18.json
+
+    require_manifest_revision: true
+    require_manifest_verified: true
+    require_manifest_checksums: true
+    require_evaluation_model_match: true
+    require_usable_fitted_bands: true
+
+  heldout_risk:
+    manifest_role: risk_modernbert
+
+    runtime:
+      source: python_constant
+      constant: DEFAULT_RISK_MODEL_ID
+
+    evaluation_artifact:
+      path: artifacts/risk_eval/inferenceguard-modernbert-risk_val_2026-11-18.json
+
+    require_manifest_revision: true
+    require_manifest_verified: true
+    require_manifest_checksums: true
+    require_evaluation_model_match: true
+    require_usable_fitted_bands: true
+
+  rewriter:
+    manifest_role: rewriter
+
+    runtime:
+      source: compose
+      key: REWRITER_MODEL_ID
+
+    evaluation_artifact:
+      path: reports/promptpai/comparative_benchmark_test.json
+      model_id_field: rewriter_model_id
+      revision_field: null
+      reportable_field: reportable_as_held_out
+
+    require_manifest_revision: true
+    require_manifest_verified: true
+    require_manifest_checksums: true
+    require_evaluation_model_match: true
+    require_reportable_evaluation: true
+    warn_if_evaluation_revision_missing: true
+
+  heldout_adversary:
+    expected_model_id: microsoft/Phi-4-mini-instruct
+
+    runtime:
+      source: python_constant
+      constant: DEFAULT_ADVERSARY_MODEL_ID
+
+    require_reportable_result: true
+    reportable_result_artifact: reports/promptpai/comparative_benchmark_test.json
+
+    expected_split: test
+    minimum_sample_count: 50
+    require_risk_model_loaded: true
+
+    require_result_risk_model_match: true
+    risk_model_manifest_role: risk_modernbert
+
+    require_result_rewriter_model_match: true
+    rewriter_manifest_role: rewriter
+
+output:
+  evidence_file: artifacts/operations/final_release_evidence.json
