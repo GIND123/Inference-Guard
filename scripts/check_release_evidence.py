@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -55,6 +56,19 @@ def resolve(
         if path.is_absolute()
         else root / path
     )
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+
+    with path.open("rb") as handle:
+        for chunk in iter(
+            lambda: handle.read(1024 * 1024),
+            b"",
+        ):
+            digest.update(chunk)
+
+    return digest.hexdigest()
 
 
 def new_check() -> Dict[str, Any]:
@@ -783,16 +797,45 @@ def check_release_evidence(
             )
         )
 
+        model_id_field = (
+            evaluation_cfg.get(
+                "model_id_field",
+                "model_id",
+            )
+        )
+
+        revision_field = (
+            evaluation_cfg.get(
+                "revision_field",
+                "revision",
+            )
+        )
+
+        reportable_field = (
+            evaluation_cfg.get(
+                "reportable_field",
+                "reportable",
+            )
+        )
+
         evidence_model = (
             evaluation.get(
-                "model_id"
+                model_id_field
             )
         )
 
         evidence_revision = (
             evaluation.get(
-                "revision"
+                revision_field
             )
+            if revision_field
+            else None
+        )
+
+        provenance[
+            f"{role_name}_evaluation_artifact_sha256"
+        ] = file_sha256(
+            evaluation_path
         )
 
         provenance[
@@ -842,12 +885,28 @@ def check_release_evidence(
             )
 
         if (
+            role_cfg.get(
+                "warn_if_evaluation_revision_missing"
+            )
+            and not evidence_revision
+        ):
+            warn(
+                checks[
+                    "evaluation_registry"
+                ],
+                f"{role_name}: evaluation artifact "
+                "does not independently record the "
+                "model revision; release identity is "
+                "bound through the verified manifest.",
+            )
+
+        if (
             role_name == "rewriter"
             and role_cfg.get(
                 "require_reportable_evaluation"
             )
             and evaluation.get(
-                "reportable"
+                reportable_field
             )
             is not True
         ):
@@ -1006,6 +1065,171 @@ def check_release_evidence(
                     result_path
                 )
 
+                provenance[
+                    "heldout_result_artifact_sha256"
+                ] = file_sha256(
+                    result_path
+                )
+
+                provenance[
+                    "heldout_result_split"
+                ] = result.get(
+                    "split"
+                )
+
+                provenance[
+                    "heldout_result_sample_count"
+                ] = result.get(
+                    "sample_count"
+                )
+
+                provenance[
+                    "heldout_result_risk_model_id"
+                ] = result.get(
+                    "risk_model_id"
+                )
+
+                provenance[
+                    "heldout_result_rewriter_model_id"
+                ] = result.get(
+                    "rewriter_model_id"
+                )
+
+                expected_split = (
+                    adversary_cfg.get(
+                        "expected_split"
+                    )
+                )
+
+                if (
+                    expected_split
+                    and result.get(
+                        "split"
+                    )
+                    != expected_split
+                ):
+                    block(
+                        checks[
+                            "heldout_reportability"
+                        ],
+                        "Held-out result uses split "
+                        f"{result.get('split')!r}, "
+                        f"expected {expected_split!r}.",
+                    )
+
+                minimum_sample_count = (
+                    adversary_cfg.get(
+                        "minimum_sample_count"
+                    )
+                )
+
+                if (
+                    minimum_sample_count
+                    is not None
+                    and (
+                        not isinstance(
+                            result.get(
+                                "sample_count"
+                            ),
+                            int,
+                        )
+                        or result[
+                            "sample_count"
+                        ]
+                        < minimum_sample_count
+                    )
+                ):
+                    block(
+                        checks[
+                            "heldout_reportability"
+                        ],
+                        "Held-out result does not meet "
+                        "the required sample count.",
+                    )
+
+                if (
+                    adversary_cfg.get(
+                        "require_risk_model_loaded"
+                    )
+                    and result.get(
+                        "risk_model_loaded"
+                    )
+                    is not True
+                ):
+                    block(
+                        checks[
+                            "heldout_reportability"
+                        ],
+                        "Held-out result does not verify "
+                        "that the risk model loaded.",
+                    )
+
+                if adversary_cfg.get(
+                    "require_result_risk_model_match"
+                ):
+                    risk_manifest_role = (
+                        adversary_cfg.get(
+                            "risk_model_manifest_role"
+                        )
+                    )
+
+                    expected_risk_model = (
+                        manifest_index.get(
+                            risk_manifest_role,
+                            {},
+                        ).get(
+                            "repo_id"
+                        )
+                    )
+
+                    if (
+                        result.get(
+                            "risk_model_id"
+                        )
+                        != expected_risk_model
+                    ):
+                        block(
+                            checks[
+                                "heldout_reportability"
+                            ],
+                            "Held-out result risk model "
+                            "does not match the release "
+                            "manifest.",
+                        )
+
+                if adversary_cfg.get(
+                    "require_result_rewriter_model_match"
+                ):
+                    rewriter_manifest_role = (
+                        adversary_cfg.get(
+                            "rewriter_manifest_role"
+                        )
+                    )
+
+                    expected_rewriter = (
+                        manifest_index.get(
+                            rewriter_manifest_role,
+                            {},
+                        ).get(
+                            "repo_id"
+                        )
+                    )
+
+                    if (
+                        result.get(
+                            "rewriter_model_id"
+                        )
+                        != expected_rewriter
+                    ):
+                        block(
+                            checks[
+                                "heldout_reportability"
+                            ],
+                            "Held-out result rewriter "
+                            "does not match the release "
+                            "manifest.",
+                        )
+
                 expected_attacker = (
                     adversary_cfg.get(
                         "expected_model_id"
@@ -1094,7 +1318,10 @@ def check_release_evidence(
 
     return {
         "schema_version":
-            SCHEMA_VERSION,
+            config.get(
+                "schema_version",
+                SCHEMA_VERSION,
+            ),
 
         "release_id":
             config.get(
