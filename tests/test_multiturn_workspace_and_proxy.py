@@ -73,7 +73,7 @@ def test_stream_alias_restorer_handles_split_token_boundaries():
 
 
 def test_openai_compatible_chat_completions_proxy_multiturn(client, monkeypatch):
-    # No upstream is configured here, so explicitly enable the opt-in demo assistant.
+    # No upstream is configured here, so the reply comes from the demo assistant (opt-in since #113).
     monkeypatch.setenv("IG_DEMO_MODE", "true")
     sid = "proxy_mt_test"
     secret = "p" * 64
