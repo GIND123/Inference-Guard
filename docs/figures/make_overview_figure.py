@@ -4,7 +4,7 @@ Light background, tinted column panels, white inner cards, a held-out
 evaluation band along the bottom. Drawn at 4x and downsampled with LANCZOS,
 because PIL does not antialias shape edges.
 """
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 S = 4                                   # supersample factor
 W, H = 1680, 752                        # logical canvas
@@ -43,6 +43,29 @@ def f(size, bold=False):
 
 img = Image.new("RGB", (W * S, H * S), BG)
 d = ImageDraw.Draw(img)
+
+EMOJI = "/System/Library/Fonts/Apple Color Emoji.ttc"
+_emoji_font = ImageFont.truetype(EMOJI, 160)
+_icon_cache = {}
+
+
+def icon(x, y, ch, px):
+    """Paste a colour emoji at logical (x, y), px tall.
+
+    Apple Color Emoji only has a 160px bitmap strike, so it renders once at
+    that size and is downsampled with LANCZOS to whatever the figure needs.
+    """
+    key = (ch, px)
+    if key not in _icon_cache:
+        tile = Image.new("RGBA", (176, 176), (0, 0, 0, 0))
+        ImageDraw.Draw(tile).text((8, 8), ch, font=_emoji_font, embedded_color=True)
+        bb = tile.getbbox() or (0, 0, 176, 176)
+        tile = tile.crop(bb)
+        side = int(px * S)
+        tile = tile.resize((side, side), Image.LANCZOS)
+        _icon_cache[key] = tile
+    t = _icon_cache[key]
+    img.paste(t, (int(x * S), int(y * S)), t)
 
 
 def rrect(x, y, w, h, r, fill, outline=None, width=1, dash=False):
@@ -120,38 +143,51 @@ for (title, fill, edge, dashed), x, w in zip(PANELS, XS, WS):
 cx, cw = XS[0] + 18, WS[0] - 36
 y = TOP + 56
 rrect(cx, y, cw, 118, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "User message  x", F_CARD, INK)
+icon(cx + 14, y + 11, "\U0001F4AC", 19)
+text(cx + 41, y + 13, "User message  x", F_CARD, INK)
 block(cx + 14, y + 38, "Text the person is about to send to an assistant. "
       "Nothing has left the device at this point.", F_BODY, cw - 28, 17)
 text(cx + 14, y + 92, "live length guard, 300 words", F_TINY, FAINT)
 
 y += 140
-rrect(cx, y, cw, 150, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "Protected attributes  a", F_CARD, INK)
+rrect(cx, y, cw, 116, 7, CARD, CARD_EDGE, 1.2)
+icon(cx + 14, y + 11, "\U0001F3F7\uFE0F", 19)
+text(cx + 41, y + 13, "Protected attributes  a", F_CARD, INK)
 text(cx + 14, y + 38, "a \u2208 {age, location, occupation, education}", fu(12.6), MUTED)
 block(cx + 14, y + 62, "Labels are per-comment human annotations of what is "
-      "inferable, not the author's profile: profile attributes attach to the "
-      "writer, not to the sentence.", F_SMALL, cw - 28, 16, FAINT)
+      "inferable, not the author's profile.", F_SMALL, cw - 28, 16, FAINT)
+
+y += 136
+rrect(cx, y, cw, 88, 7, CARD, (214, 206, 180), 1.2)
+icon(cx + 14, y + 11, "\U0001F50E", 19)
+text(cx + 41, y + 13, "Worked example", F_CARD, INK)
+text(cx + 14, y + 38, "\u201cMy co-op ends in December, and I take the", fu(12.0), INK)
+text(cx + 14, y + 54, "Green Line to campus most mornings.\u201d", fu(12.0), INK)
+text(cx + 14, y + 72, "no name, no address; infers undergraduate, Boston, 18 to 24",
+     F_TINY, RED)
 
 # ------------------------------------------------------------- column 2
 cx, cw = XS[1] + 18, WS[1] - 36
 y = TOP + 56
 rrect(cx, y, cw, 112, 7, CARD, ACCENT, 2.0)
-text(cx + 14, y + 13, "Risk model  f\u03b8", F_CARD, ACCENT_T)
+icon(cx + 14, y + 11, "\U0001F916", 19)
+text(cx + 41, y + 13, "Risk model  f\u03b8", F_CARD, ACCENT_T)
 block(cx + 14, y + 38, "ModernBERT-base, four binary heads. Scores how inferable "
       "each attribute is from x.", F_BODY, cw - 28, 17)
 text(cx + 14, y + 86, "trained by us", F_TINY, ACCENT_T)
 
 y += 130
 rrect(cx, y, cw, 112, 7, CARD, ACCENT, 2.0)
-text(cx + 14, y + 13, "Rewriter  g\u03c6", F_CARD, ACCENT_T)
+icon(cx + 14, y + 11, "\u270F\uFE0F", 19)
+text(cx + 41, y + 13, "Rewriter  g\u03c6", F_CARD, ACCENT_T)
 block(cx + 14, y + 38, "Qwen2.5 with QLoRA adapters. One rewrite per message, "
       "then the risk model re-scores it.", F_BODY, cw - 28, 17)
 text(cx + 14, y + 86, "trained by us", F_TINY, ACCENT_T)
 
 y += 130
 rrect(cx, y, cw, 96, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "Presidio baseline", F_CARD, INK)
+icon(cx + 14, y + 11, "\U0001F6E1\uFE0F", 19)
+text(cx + 41, y + 13, "Presidio baseline", F_CARD, INK)
 block(cx + 14, y + 38, "Explicit PII only. The comparator the system is measured "
       "against on every request, not a component we trained.", F_SMALL, cw - 28, 16)
 
@@ -159,7 +195,8 @@ block(cx + 14, y + 38, "Explicit PII only. The comparator the system is measured
 cx, cw = XS[2] + 18, WS[2] - 36
 y = TOP + 56
 rrect(cx, y, cw, 196, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "PROTECT (x')", F_CARD, INK)
+icon(cx + 14, y + 11, "\u2705", 19)
+text(cx + 41, y + 13, "PROTECT (x')", F_CARD, INK)
 block(cx + 14, y + 38, "Rewritten message, per-attribute risk bands, and the "
       "cues behind them.", F_BODY, cw - 28, 17)
 text(cx + 14, y + 86, "attack success, raw to protected", F_TINY, FAINT)
@@ -171,7 +208,8 @@ block(cx + 14, y + 148, "Remaining explicit PII vetoes a protected verdict, "
 
 y += 216
 rrect(cx, y, cw, 128, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "PASS (x)", F_CARD, INK)
+icon(cx + 14, y + 11, "\u27A1\uFE0F", 19)
+text(cx + 41, y + 13, "PASS (x)", F_CARD, INK)
 block(cx + 14, y + 38, "Low-risk text is returned unchanged and labelled as "
       "unchanged, so an untouched message is never shown as protected.",
       F_BODY, cw - 28, 17)
@@ -181,7 +219,8 @@ text(cx + 14, y + 100, "served rewrite method is always stated", F_TINY, FAINT)
 cx, cw = XS[3] + 18, WS[3] - 36
 y = TOP + 56
 rrect(cx, y, cw, 180, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "Held-out attack", F_CARD, INK)
+icon(cx + 14, y + 11, "\U0001F3AF", 19)
+text(cx + 41, y + 13, "Held-out attack", F_CARD, INK)
 block(cx + 14, y + 38, "Phi-4-mini-instruct infers a from the returned text. "
       "Different vendor, tokenizer and pretraining; never used to train or "
       "select anything.", F_BODY, cw - 28, 17)
@@ -197,7 +236,8 @@ for i, (lab, raw, pres) in enumerate(
 
 y += 198
 rrect(cx, y, cw, 142, 7, CARD, CARD_EDGE, 1.2)
-text(cx + 14, y + 13, "Utility constraint", F_CARD, INK)
+icon(cx + 14, y + 11, "\u2696\uFE0F", 19)
+text(cx + 41, y + 13, "Utility constraint", F_CARD, INK)
 block(cx + 14, y + 38, "Bidirectional NLI entailment and embedding similarity. "
       "A rewrite that drops the question does not count as protection: "
       "deleting the message is perfect privacy and useless.",
@@ -215,20 +255,30 @@ text(74, BY + 74, "Held out", F_BAND, INK)
 text(74, BY + 98, "evaluation", F_BAND, INK)
 
 stats = [
-    ("7,823", "SynthPAI comments over 300\nprofiles, split by profile"),
-    ("0.842", "risk model macro ROC-AUC,\n45 held-out profiles"),
-    ("50 x 200", "PromptPAI prompts by attacks,\nPhi-4-mini adversary"),
-    ("0.150", "attack success after protection,\nfrom 0.365 on raw text"),
-    ("22", "external user sessions,\nsessions 5 to 12"),
+    ("\U0001F4CB", "7,823", "SynthPAI comments over 300\nprofiles, split by profile"),
+    ("\U0001F4CA", "0.842", "risk model macro ROC-AUC,\n45 held-out profiles"),
+    ("\U0001F3AF", "50 x 200", "PromptPAI prompts by attacks,\nPhi-4-mini adversary"),
+    ("\U0001F6E1\uFE0F", "0.150", "attack success after protection,\nfrom 0.365 on raw text"),
+    ("\U0001F465", "22", "external user sessions,\nsessions 5 to 12"),
 ]
 sx, sw, sgap = 248, 262, 16
-for i, (big, cap) in enumerate(stats):
+for i, (ic, big, cap) in enumerate(stats):
     x = sx + i * (sw + sgap)
     rrect(x, BY + 34, sw, BH - 68, 7, CARD, CARD_EDGE, 1.2)
-    text(x + 18, BY + 54, big, F_STAT, INK)
+    icon(x + 18, BY + 52, ic, 26)
+    text(x + 54, BY + 54, big, F_STAT, INK)
     for j, ln in enumerate(cap.split("\n")):
         text(x + 18, BY + 96 + j * 17, ln, F_SMALL, MUTED)
 
-img.resize((W, H), Image.LANCZOS).save("fig_inferenceguard_overview.png", dpi=(300, 300))
-img.resize((W * 2, H * 2), Image.LANCZOS).save("fig_inferenceguard_overview@2x.png", dpi=(600, 600))
+# Crop to the drawn content, then re-pad evenly, so the figure has no stray
+# margin on one side and drops straight into a column without manual trimming.
+bg_layer = Image.new("RGB", img.size, BG)
+box = ImageChops.difference(img, bg_layer).convert("L").point(lambda v: 255 if v > 6 else 0).getbbox()
+PAD = 22 * S
+box = (max(0, box[0] - PAD), max(0, box[1] - PAD),
+       min(img.size[0], box[2] + PAD), min(img.size[1], box[3] + PAD))
+img = img.crop(box)
+cw_, ch_ = img.size[0] // S, img.size[1] // S
+img.resize((cw_, ch_), Image.LANCZOS).save("fig_inferenceguard_overview.png", dpi=(300, 300))
+img.resize((cw_ * 2, ch_ * 2), Image.LANCZOS).save("fig_inferenceguard_overview@2x.png", dpi=(600, 600))
 print("wrote fig_inferenceguard_overview.png and @2x")
