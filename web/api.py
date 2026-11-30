@@ -1313,16 +1313,17 @@ def get_last_rewrite_debug() -> Dict[str, Any]:
 
     The trace is global, not session-scoped, so without this gate any caller
     could read the previous caller's pseudonymized text, contextual details
-    and candidate rewrites. Off unless IG_DEMO_MODE is set.
+    and candidate rewrites. Off unless IG_DEBUG_TRACE is set -- deliberately
+    separate from IG_DEMO_MODE, which a public demo needs on.
     """
-    if not _demo_mode_enabled():
+    if not _debug_trace_enabled():
         raise HTTPException(
             status_code=404,
             detail={
                 "error": "debug_disabled",
                 "message": (
                     "The rewrite trace is global rather than session-scoped, so it is "
-                    "disabled unless IG_DEMO_MODE=true."
+                    "disabled unless IG_DEBUG_TRACE=true."
                 ),
             },
         )
@@ -1529,7 +1530,8 @@ def analyze_text(
         rewrite_changed=rewrite_changed(text, rewritten_text),
         served_text_sha256=served_text_sha256(rewritten_text),
         timings_ms=timings,
-        debug_info=last_debug_trace,
+        # Global trace: may belong to a concurrent caller, so never returned by default.
+        debug_info=last_debug_trace if _debug_trace_enabled() else None,
     )
 
 
@@ -1620,8 +1622,18 @@ _DEMO_ORDER_DB: Dict[str, Dict[str, str]] = {
 }
 
 
+def _debug_trace_enabled() -> bool:
+    """Whether the global rewrite trace may be returned to callers.
+
+    Separate from demo mode: the Business demo needs IG_DEMO_MODE on, and the
+    trace holds the last caller's raw text, so on a shared server it would
+    hand one visitor another visitor's message.
+    """
+    return os.getenv("IG_DEBUG_TRACE", "false").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _demo_mode_enabled() -> bool:
-    """Whether canned assistant replies and global debug traces are allowed.
+    """Whether canned assistant replies are allowed.
 
     Off unless explicitly enabled. The proxy is OpenAI-compatible, so a caller
     cannot tell a simulated reply from a real one by its shape -- and the
