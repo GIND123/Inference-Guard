@@ -47,11 +47,14 @@ message *implies*.
 InferenceGuard inspects a message before it is sent, and offers a rewrite that
 reveals less while keeping the question answerable.
 
-```
-message ──▶ Presidio ──▶ ModernBERT ──▶ Qwen rewriter ──▶ re-score ──▶ before / after
-            explicit     inference        privacy            measure
-            PII          risk             rewrite            the change
-```
+![InferenceGuard system overview](../../docs/figures/fig_inferenceguard_overview.png)
+
+*Figure 1. The message never leaves the device unprotected. Two components are
+trained by us, the risk model and the rewriter; Presidio is the comparator the
+system is measured against on every request. The held-out attacker shares no
+vendor, tokenizer or pretraining with the rewriter and was never used to train
+or select anything.*
+
 
 Two of those we trained: the **ModernBERT risk classifier**, which scores how
 inferable age, location, occupation and education are from the text, and the
