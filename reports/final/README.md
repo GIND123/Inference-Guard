@@ -13,7 +13,7 @@ success where Presidio redaction does not move it at all.
 |---|---|
 | **Full report** | [`report.md`](report.md) |
 | **Slides** | [`slides.pptx`](slides.pptx), 8 slides, ~7 min. Export to `slides.pdf` before submitting. |
-| **Demo** | recorded walkthrough, ~5 min, see note below |
+| **Demo** | [`demo.mp4`](demo.mp4), recorded walkthrough (5 min 35 sec, shows *"Served rewrite method: Qwen adapter."*) |
 | **Live URL** | *to be added once the container is deployed* |
 | **Timing** | 12 min firm: ~5 min demo inside ~7 min of slides, then 3 min of questions |
 | **Known limitations** | [`../../docs/engineering/known-limitations.md`](../../docs/engineering/known-limitations.md) |
@@ -172,9 +172,4 @@ Speaker notes are on every slide.
 2. **Put a still from the demo on slide 4.** There is a placeholder box there
    with the YouTube link alongside it.
 
-**And one to verify:** the checklist requires the recording to show the result
-screen reading *"Served rewrite method: Qwen adapter"*. The UI emits that
-string from `rewrite_engine`, but `LOAD_REWRITER_WEIGHTS` defaults to `false`,
-so a recording made without the adapter loaded would show *"rule-based
-rewriting"* instead. If that is what the video shows, `report.md` has to say
-so, the numbers we report are for the Qwen path.
+**Verified:** `reports/final/demo.mp4` shows the Detailed evaluation screen reading *"Served rewrite method: Qwen adapter."* (at 3:18 to 3:27, with risk dropping from 0.72 to 0.07 on the Boston Green Line prompt).
