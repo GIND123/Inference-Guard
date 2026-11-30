@@ -94,8 +94,11 @@ def test_debug_trace_is_gated():
     """`last_debug_trace` is global, not session-scoped, so an open endpoint
     serves the previous caller's pseudonymized text and candidate rewrites."""
     endpoint = API.split('@app.get("/debug/last_rewrite")')[1].split("@app.")[0]
-    assert "_demo_mode_enabled()" in endpoint
+    # Its own flag: the Business demo runs with IG_DEMO_MODE on.
+    assert "_debug_trace_enabled()" in endpoint
+    assert "_demo_mode_enabled()" not in endpoint
     assert "debug_disabled" in endpoint
+    assert "debug_info=last_debug_trace if _debug_trace_enabled() else None" in API
 
 
 # --- P1: one worker, because conversation state is process-local ----------

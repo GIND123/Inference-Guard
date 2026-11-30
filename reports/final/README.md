@@ -130,7 +130,8 @@ verified by reintroducing the regression and confirming the guard fails:
 
 | variable | default | meaning |
 |---|---|---|
-| `IG_DEMO_MODE` | `false` | Allows canned assistant replies and the global debug trace. **Leave off** anywhere a caller might act on the reply — the canned replies assert completed actions such as a fee waiver. |
+| `IG_DEMO_MODE` | `false` | Allows canned assistant replies. **Leave off** anywhere a caller might act on the reply — the canned replies assert completed actions such as a fee waiver. |
+| `IG_DEBUG_TRACE` | `false` | Exposes the global rewrite trace (`/debug/last_rewrite`, `debug_info`). It holds the last caller's raw text, so **never enable on a shared or public server**. |
 | `RISK_MODEL_ID` | hosted ModernBERT | The risk classifier to serve. |
 | `LOAD_REWRITER_WEIGHTS` | `false` | Loads the neural rewriter. Off means the heuristic path. See known limitations. |
 | `HF_TOKEN` | — | Only needed to publish models. `.env` is gitignored; never commit it. |
