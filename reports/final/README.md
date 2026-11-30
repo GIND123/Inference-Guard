@@ -12,9 +12,10 @@ success where Presidio redaction does not move it at all.
 | | |
 |---|---|
 | **Full report** | [`report.md`](report.md) |
-| **Slides** | `slides.pdf` — *to be added before submission* |
-| **Demo** | live; recorded backup `demo.mp4` — *to be added* |
+| **Slides** | [`slides.pptx`](slides.pptx) — 8 slides, ~7 min. Export to `slides.pdf` before submitting. |
+| **Demo** | recorded walkthrough, ~5 min — see note below |
 | **Live URL** | *to be added once the container is deployed* |
+| **Timing** | 12 min firm: ~5 min demo inside ~7 min of slides, then 3 min of questions |
 | **Known limitations** | [`../../docs/engineering/known-limitations.md`](../../docs/engineering/known-limitations.md) |
 
 Team: Anna Thomas (Data & Evaluation) · Chatur Bandaru (Engineering) ·
@@ -144,3 +145,36 @@ It does not make you anonymous and never claims to. It reduces what a model
 can infer. `report.md` and the known-limitations document state what is
 measured, what is estimated, and what has not been tested — including that
 fine-tuning is not yet shown to beat prompting at the sample size we have.
+
+---
+
+## Demo day
+
+**Running order** — the five required areas in order, with the demo inside Product:
+
+| # | slide | area |
+|---|---|---|
+| 1 | title and team | — |
+| 2 | The name is not what gives you away | Problem and users |
+| 3 | What we built — system overview | Product |
+| 4 | The product, running | Product (demo plays here) |
+| 5 | Measured against an attacker we never trained on | NLP method and evaluation |
+| 6 | What real users did with it | User evidence |
+| 7 | What we do not claim | Ethics and limitations |
+| 8 | Thank you | — |
+
+Speaker notes are on every slide.
+
+**Two things to do before submitting:**
+
+1. **Export `slides.pptx` to `slides.pdf`.** The checklist asks for a PDF (or
+   Markdown); the `.pptx` on its own does not satisfy it.
+2. **Put a still from the demo on slide 4.** There is a placeholder box there
+   with the YouTube link alongside it.
+
+**And one to verify:** the checklist requires the recording to show the result
+screen reading *"Served rewrite method: Qwen adapter"*. The UI emits that
+string from `rewrite_engine`, but `LOAD_REWRITER_WEIGHTS` defaults to `false`,
+so a recording made without the adapter loaded would show *"rule-based
+rewriting"* instead. If that is what the video shows, `report.md` has to say
+so — the numbers we report are for the Qwen path.
