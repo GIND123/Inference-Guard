@@ -1,4 +1,4 @@
-# InferenceGuard — final submission
+# InferenceGuard, final submission
 
 **A local-first privacy layer that protects what your text *implies*, not just
 what it says.** It inspects a message before you send it to a language model,
@@ -12,8 +12,8 @@ success where Presidio redaction does not move it at all.
 | | |
 |---|---|
 | **Full report** | [`report.md`](report.md) |
-| **Slides** | [`slides.pptx`](slides.pptx) — 8 slides, ~7 min. Export to `slides.pdf` before submitting. |
-| **Demo** | recorded walkthrough, ~5 min — see note below |
+| **Slides** | [`slides.pptx`](slides.pptx), 8 slides, ~7 min. Export to `slides.pdf` before submitting. |
+| **Demo** | recorded walkthrough, ~5 min, see note below |
 | **Live URL** | *to be added once the container is deployed* |
 | **Timing** | 12 min firm: ~5 min demo inside ~7 min of slides, then 3 min of questions |
 | **Known limitations** | [`../../docs/engineering/known-limitations.md`](../../docs/engineering/known-limitations.md) |
@@ -53,7 +53,7 @@ Open `http://127.0.0.1:8000`. Paste a message, press **Check my message**.
 docker compose up --build
 ```
 
-One worker, deliberately — conversation state is process-local, so a second
+One worker, deliberately, conversation state is process-local, so a second
 worker would split a single conversation across two states.
 
 ### Try these
@@ -62,7 +62,7 @@ worker would split a single conversation across two states.
 My co-op ends in December, and I take the Green Line to campus most mornings.
 ```
 
-No name, no address, no email — and the detector should still flag education
+No name, no address, no email, and the detector should still flag education
 and location. That is the whole point of the product in one line.
 
 ```
@@ -109,7 +109,7 @@ Committed results live in `artifacts/risk_eval/`, `artifacts/heldout/` and
 pytest tests -q
 ```
 
-**264 passed, 37 skipped** on a machine with no model stack — skips are the
+**264 passed, 37 skipped** on a machine with no model stack, skips are the
 tests needing torch, fastapi, numpy or pydantic, and they run in CI, which
 installs `requirements-ci.txt` on every pull request. **Nothing should error.**
 A non-zero exit means something is actually wrong.
@@ -131,11 +131,11 @@ verified by reintroducing the regression and confirming the guard fails:
 
 | variable | default | meaning |
 |---|---|---|
-| `IG_DEMO_MODE` | `false` | Allows canned assistant replies. **Leave off** anywhere a caller might act on the reply — the canned replies assert completed actions such as a fee waiver. |
+| `IG_DEMO_MODE` | `false` | Allows canned assistant replies. **Leave off** anywhere a caller might act on the reply, the canned replies assert completed actions such as a fee waiver. |
 | `IG_DEBUG_TRACE` | `false` | Exposes the global rewrite trace (`/debug/last_rewrite`, `debug_info`). It holds the last caller's raw text, so **never enable on a shared or public server**. |
 | `RISK_MODEL_ID` | hosted ModernBERT | The risk classifier to serve. |
 | `LOAD_REWRITER_WEIGHTS` | `false` | Loads the neural rewriter. Off means the heuristic path. See known limitations. |
-| `HF_TOKEN` | — | Only needed to publish models. `.env` is gitignored; never commit it. |
+| `HF_TOKEN` |, | Only needed to publish models. `.env` is gitignored; never commit it. |
 
 ---
 
@@ -143,25 +143,25 @@ verified by reintroducing the regression and confirming the guard fails:
 
 It does not make you anonymous and never claims to. It reduces what a model
 can infer. `report.md` and the known-limitations document state what is
-measured, what is estimated, and what has not been tested — including that
+measured, what is estimated, and what has not been tested, including that
 fine-tuning is not yet shown to beat prompting at the sample size we have.
 
 ---
 
 ## Demo day
 
-**Running order** — the five required areas in order, with the demo inside Product:
+**Running order**, the five required areas in order, with the demo inside Product:
 
 | # | slide | area |
 |---|---|---|
-| 1 | title and team | — |
+| 1 | title and team |, |
 | 2 | The name is not what gives you away | Problem and users |
-| 3 | What we built — system overview | Product |
+| 3 | What we built, system overview | Product |
 | 4 | The product, running | Product (demo plays here) |
 | 5 | Measured against an attacker we never trained on | NLP method and evaluation |
 | 6 | What real users did with it | User evidence |
 | 7 | What we do not claim | Ethics and limitations |
-| 8 | Thank you | — |
+| 8 | Thank you |, |
 
 Speaker notes are on every slide.
 
@@ -177,4 +177,4 @@ screen reading *"Served rewrite method: Qwen adapter"*. The UI emits that
 string from `rewrite_engine`, but `LOAD_REWRITER_WEIGHTS` defaults to `false`,
 so a recording made without the adapter loaded would show *"rule-based
 rewriting"* instead. If that is what the video shows, `report.md` has to say
-so — the numbers we report are for the Qwen path.
+so, the numbers we report are for the Qwen path.
