@@ -49,4 +49,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
 # second worker would split one conversation across two states: aliases would
 # stop being stable mid-session and cumulative risk would reset. Raising this
 # needs a shared state store first -- see docs/engineering/known-limitations.md.
-CMD ["uvicorn", "src.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "web.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
