@@ -1181,8 +1181,8 @@ def select_rewrite(
             return best_neural[0], best_neural[3]
 
     # Heuristic Candidate Evaluation (prefer natural generalizations over bracketed [AGE]/[LOCATION] tags)
-    from src.rewriter.inference import QwenRewriterInference
-    bank_cand = QwenRewriterInference._heuristic_fallback(text)
+    from src.rewriter.heuristic import heuristic_rewrite
+    bank_cand = heuristic_rewrite(text)
     raw_heur = [c for c in generate_candidate_rewrites_heuristic(text) if c != bank_cand] + [bank_cand]
     natural_heur = [c for c in raw_heur if not re.search(r"\[(?:AGE|LOCATION|OCCUPATION|EDUCATION)\]", c)]
     heuristic_cands = natural_heur if natural_heur else raw_heur

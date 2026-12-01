@@ -151,7 +151,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/health", {signal: AbortSignal.timeout(8000)});
       const health = await response.json();
       if (!response.ok || health.status !== "ok") throw new Error();
-      $("connection").textContent = "Backend connected"; $("connection").dataset.state = "ok";
+      if (health.risk_model_source === "fallback_rule_based") {
+        // No risk model connected (e.g. hosted without model endpoints): say so, since
+        // rule-based scores are much weaker than the model the report measures.
+        $("connection").textContent = "Risk model not connected: scores are rule-based estimates";
+        $("connection").dataset.state = "warn";
+        $("connection").hidden = false;
+      } else {
+        $("connection").textContent = "Backend connected"; $("connection").dataset.state = "ok";
+      }
     } catch (_) { $("connection").textContent = "Backend unavailable"; $("connection").dataset.state = "down"; }
   }
   function setBusy(value) {
