@@ -23,6 +23,7 @@ services:
       - REWRITER_MODEL_REVISION=${REWRITER_MODEL_REVISION:-a84ca5623236ebdc325128e44baa25ec5494d592}
       - DEVICE=${DEVICE:-cpu}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - IG_DEMO_MODE=${IG_DEMO_MODE:-false}
       - HF_TOKEN=${HF_TOKEN:-}
     volumes:
       - ./artifacts:/app/artifacts:ro
