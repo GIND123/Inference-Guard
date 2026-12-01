@@ -10,7 +10,7 @@ Repository: `github.com/GIND123/Inference-Guard`
 
 ## Problem and Users
 
-People paste personal context into language models. Not search queries 
+People paste personal context into language models. Not search queries, but
 situations: a workplace grievance, a health question, a housing decision. They
 protect themselves the way they were taught to, by deleting the name and the
 email address, and they assume that is enough.
@@ -23,7 +23,7 @@ No name, no address, no email. A model infers undergraduate, Boston, student,
 18 to 24.
 
 This is not a marginal case. In SynthPAI, 7,823 synthetic forum comments
-across 300 profiles, with human annotations of what each comment reveals 
+across 300 profiles, with human annotations of what each comment reveals,
 **90.5% of successful attribute inferences come from indirect or complicated
 cues rather than an explicit mention** (n = 3,958 annotated guesses). Only
 9.5% are direct.
@@ -84,7 +84,7 @@ says *anonymous*.
 ## NLP Method and Evaluation
 
 **Data.** SynthPAI (ETH Zurich, CC-BY-NC-SA-4.0), fully synthetic, pinned to
-revision `b572595f`. Split by **profile, never by comment**, 210 / 45 / 45 
+revision `b572595f`. Split by **profile, never by comment**, 210 / 45 / 45,
 so no author appears in both training and test; a comment-level split would
 let the model learn writing style and score far better than it deserves.
 
