@@ -90,3 +90,33 @@ def test_rewriter_failure_is_recorded_not_hidden(response):
     with pytest.raises(RemoteModelError):
         rw.rewrite("text")
     assert rw.last_error
+
+
+def test_heuristic_rewriter_is_importable_without_torch():
+    """The slim (remote) install has no torch. The heuristic path 500'd on every
+    high-risk message when it borrowed QwenRewriterInference's static fallback."""
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    banned = {"torch", "transformers", "peft", "src.rewriter.inference"}
+    for rel in ("src/rewriter/heuristic.py", "src/api/remote_models.py"):
+        tree = ast.parse((root / rel).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                names = [node.module]
+            for name in names:
+                assert not any(name == b or name.startswith(b + ".") for b in banned), f"{rel} imports {name}"
+
+    api = (root / "web/api.py").read_text(encoding="utf-8")
+    assert "from src.rewriter.inference import QwenRewriterInference\n    bank_cand" not in api
+
+
+def test_heuristic_rewrite_neutralizes_a_cue():
+    from src.rewriter.heuristic import heuristic_rewrite
+
+    out = heuristic_rewrite("Call me at 410-555-1234 tomorrow.")
+    assert "555-1234" not in out
