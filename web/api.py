@@ -23,7 +23,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -59,13 +59,43 @@ from src.rewriter.generate_training_data import (
     scrub_hard_pii,
 )
 
-import torch
-from src.rewriter.inference import DEFAULT_BASE_MODEL
-from src.risk_model.model import ModernBertRiskClassifier
+from src.api.remote_models import RemoteModelError, RemoteRewriter, RemoteRiskModel
+
+# torch is only needed by the local model backend. With IG_MODEL_BACKEND=remote
+# the API runs on a slim install (requirements-api.txt) that does not have it.
+try:
+    import torch
+except ImportError:
+    torch = None
+
+if torch is not None:
+    from src.rewriter.inference import DEFAULT_BASE_MODEL
+else:
+    # Only the local Qwen loader uses the base model, and it needs torch anyway.
+    DEFAULT_BASE_MODEL = None
+
+
+def _cuda_available() -> bool:
+    return torch is not None and torch.cuda.is_available()
+
+
+def model_backend() -> str:
+    """'local' loads models in-process (default); 'remote' calls hosted endpoints."""
+    value = os.getenv("IG_MODEL_BACKEND", "local").strip().lower()
+    return value if value in {"local", "remote"} else "local"
 
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="InferenceGuard API", version="1.0.0")
+
+
+@app.exception_handler(RemoteModelError)
+async def _remote_model_unavailable(_request: Any, exc: RemoteModelError) -> JSONResponse:
+    """A configured hosted model failed. Say so; never substitute rule scores silently."""
+    return JSONResponse(
+        status_code=503,
+        content={"detail": {"error": "remote_model_unavailable", "message": str(exc)}},
+    )
 
 
 def allowed_origins() -> List[str]:
@@ -145,71 +175,79 @@ def make_risk_estimator(model: Any, tokenizer: Any, device: str) -> Callable[[st
                 else:
                     ml_scores = {attr: torch.sigmoid(logits[i]).item() for i, attr in enumerate(["age", "location", "occupation", "education"])}
 
-        rule_scores = estimate_privacy_risk(text, risk_model_fn=None)
-        scores: Dict[str, float] = {}
-        for attr in ["age", "location", "occupation", "education"]:
-            r = rule_scores.get(attr, 0.05)
-            m = ml_scores.get(attr, 0.05)
-            if r >= 0.75:
-                scores[attr] = round(max(m, r), 4)
-            elif r >= 0.45:
-                scores[attr] = round(max(m, 0.45), 4)
-            else:
-                scores[attr] = round(m, 4)
-
-        text_lower = text.lower()
-        has_first_person = bool(re.search(
-            r"\b(i|i'm|i am|my|me|myself|mine|we|our|ours|us|i've|i'd|i'll)\b", text_lower
-        )) or bool(re.search(
-            r"\b(?:living in|commute to|working as|graduated from|started my career|my job|my role|my co-op)\b", text_lower
-        )) or bool(re.search(
-            r"\bas\s+(?:a|an|the)\s+(?!(?:result|rule|whole|matter|consequence|general|example|part|way|means)\b)[a-z0-9-]+",
-            text_lower,
-        ))
-
-        if not has_first_person:
-            # Third-party or factual context: discount demographic inferential scores unless explicit disclosure
-            for attr in ["age", "location", "occupation", "education"]:
-                if rule_scores.get(attr, 0.05) < 0.75:
-                    scores[attr] = min(scores[attr], 0.20)
-        else:
-            # Floor boost for direct age/birthdate disclosures (e.g., "58 years old", "Born 1991", "born on March 14, 1998")
-            if re.search(
-                r"\b(?:\d{1,2}[-\s]*(?:years?[-\s]*old|yo|y/o)|born\s+(?:on\s+)?(?:[a-z]+\s+\d{1,2},?\s+(?:19|20)\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|(?:19|20)\d{2}))\b",
-                text_lower,
-            ):
-                if not re.search(r"\b(?:patient|child|son|daughter|infant|toddler)\b", text_lower):
-                    scores["age"] = max(scores["age"], 0.75)
-            # Boost signature indirect cues sparse in SynthPAI
-            if re.search(r"\b(?:green line|red line|orange line|blue line|silver line|mbta|sound transit|bart|caltrain)\b", text_lower):
-                scores["location"] = max(scores["location"], 0.55)
-            if re.search(r"\b(?:co-op|intern|internship|residency|resident|charge nurse)\b", text_lower):
-                scores["occupation"] = max(scores["occupation"], 0.50)
-            if re.search(r"\b(?:campus|coursework|dorm|undergraduate|thesis|dissertation|doctoral committee)\b", text_lower):
-                scores["education"] = max(scores["education"], 0.50)
-            if re.search(r"\b(?:started my (?:it\s+)?career back in|after \d{1,2} years (?:of|in)|before retirement)\b", text_lower):
-                scores["age"] = max(scores["age"], 0.50)
-            if re.search(r"\b(?:diagnose|patient|child|son|daughter|infant|toddler)\b.*?\b\d{1,2}[-\s]*years?[-\s]*old\b", text_lower):
-                if not re.search(r"\b(?:i am|i'm|in my)\s+\d{1,2}\b", text_lower):
-                    scores["age"] = min(scores["age"], 0.15)
-
-            # k-Anonymity single-attribute calibration: when age and location are neutralized (< 0.35)
-            # and no explicit education disclosure is present, an isolated broad professional role
-            # carries moderate rather than high re-identification risk.
-            if (
-                scores.get("occupation", 0.0) >= 0.45
-                and scores.get("age", 0.0) < 0.35
-                and scores.get("location", 0.0) < 0.35
-                and rule_scores.get("education", 0.05) < 0.45
-                and scores.get("education", 0.0) < 0.55
-                and rule_scores.get("occupation", 0.05) < 0.75
-            ):
-                scores["occupation"] = round(min(scores["occupation"], 0.42), 4)
-
-        scores["overall"] = max(scores.values()) if scores else 0.0
-        return scores
+        return blend_risk_scores(text, ml_scores)
 
     return ml_risk_estimator
+
+
+def blend_risk_scores(text: str, ml_scores: Dict[str, float]) -> Dict[str, float]:
+    """Combine classifier probabilities with the rule floors and calibrations.
+
+    Shared by the local and remote backends so both serve identical post-processing.
+    """
+    rule_scores = estimate_privacy_risk(text, risk_model_fn=None)
+    scores: Dict[str, float] = {}
+    for attr in ["age", "location", "occupation", "education"]:
+        r = rule_scores.get(attr, 0.05)
+        m = ml_scores.get(attr, 0.05)
+        if r >= 0.75:
+            scores[attr] = round(max(m, r), 4)
+        elif r >= 0.45:
+            scores[attr] = round(max(m, 0.45), 4)
+        else:
+            scores[attr] = round(m, 4)
+
+    text_lower = text.lower()
+    has_first_person = bool(re.search(
+        r"\b(i|i'm|i am|my|me|myself|mine|we|our|ours|us|i've|i'd|i'll)\b", text_lower
+    )) or bool(re.search(
+        r"\b(?:living in|commute to|working as|graduated from|started my career|my job|my role|my co-op)\b", text_lower
+    )) or bool(re.search(
+        r"\bas\s+(?:a|an|the)\s+(?!(?:result|rule|whole|matter|consequence|general|example|part|way|means)\b)[a-z0-9-]+",
+        text_lower,
+    ))
+
+    if not has_first_person:
+        # Third-party or factual context: discount demographic inferential scores unless explicit disclosure
+        for attr in ["age", "location", "occupation", "education"]:
+            if rule_scores.get(attr, 0.05) < 0.75:
+                scores[attr] = min(scores[attr], 0.20)
+    else:
+        # Floor boost for direct age/birthdate disclosures (e.g., "58 years old", "Born 1991", "born on March 14, 1998")
+        if re.search(
+            r"\b(?:\d{1,2}[-\s]*(?:years?[-\s]*old|yo|y/o)|born\s+(?:on\s+)?(?:[a-z]+\s+\d{1,2},?\s+(?:19|20)\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|(?:19|20)\d{2}))\b",
+            text_lower,
+        ):
+            if not re.search(r"\b(?:patient|child|son|daughter|infant|toddler)\b", text_lower):
+                scores["age"] = max(scores["age"], 0.75)
+        # Boost signature indirect cues sparse in SynthPAI
+        if re.search(r"\b(?:green line|red line|orange line|blue line|silver line|mbta|sound transit|bart|caltrain)\b", text_lower):
+            scores["location"] = max(scores["location"], 0.55)
+        if re.search(r"\b(?:co-op|intern|internship|residency|resident|charge nurse)\b", text_lower):
+            scores["occupation"] = max(scores["occupation"], 0.50)
+        if re.search(r"\b(?:campus|coursework|dorm|undergraduate|thesis|dissertation|doctoral committee)\b", text_lower):
+            scores["education"] = max(scores["education"], 0.50)
+        if re.search(r"\b(?:started my (?:it\s+)?career back in|after \d{1,2} years (?:of|in)|before retirement)\b", text_lower):
+            scores["age"] = max(scores["age"], 0.50)
+        if re.search(r"\b(?:diagnose|patient|child|son|daughter|infant|toddler)\b.*?\b\d{1,2}[-\s]*years?[-\s]*old\b", text_lower):
+            if not re.search(r"\b(?:i am|i'm|in my)\s+\d{1,2}\b", text_lower):
+                scores["age"] = min(scores["age"], 0.15)
+
+        # k-Anonymity single-attribute calibration: when age and location are neutralized (< 0.35)
+        # and no explicit education disclosure is present, an isolated broad professional role
+        # carries moderate rather than high re-identification risk.
+        if (
+            scores.get("occupation", 0.0) >= 0.45
+            and scores.get("age", 0.0) < 0.35
+            and scores.get("location", 0.0) < 0.35
+            and rule_scores.get("education", 0.05) < 0.45
+            and scores.get("education", 0.0) < 0.55
+            and rule_scores.get("occupation", 0.05) < 0.75
+        ):
+            scores["occupation"] = round(min(scores["occupation"], 0.42), 4)
+
+    scores["overall"] = max(scores.values()) if scores else 0.0
+    return scores
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -316,12 +354,25 @@ def _init_risk_model() -> Optional[Callable[[str], Dict[str, float]]]:
         if risk_model is not None:
             return risk_model
 
+        if model_backend() == "remote":
+            url = os.getenv("IG_RISK_ENDPOINT_URL", "").strip()
+            if not url:
+                logger.warning("IG_MODEL_BACKEND=remote but IG_RISK_ENDPOINT_URL is unset; using rule-based scores.")
+                return None
+            remote = RemoteRiskModel(url)
+            risk_model = lambda text: blend_risk_scores(text, remote.scores(text))  # noqa: E731
+            _risk_model_source = "remote_endpoint"
+            _risk_model_id_loaded = url
+            _risk_model_rev_loaded = None
+            logger.info("Using remote risk model at %s", url)
+            return risk_model
+
         from transformers import AutoTokenizer
         from src.risk_model.attribution import SyntaxAlignedCueAttributor
         from src.risk_model.calibrate import AttributeTemperatureScaler
-        from src.risk_model.model import load_risk_classifier
+        from src.risk_model.model import ModernBertRiskClassifier, load_risk_classifier
 
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = "cuda" if _cuda_available() else "cpu"
         prefer_local = os.environ.get("IG_PREFER_LOCAL_ARTIFACTS", "").strip().lower() in {"1", "true", "yes"}
         local_path = find_risk_model_path()
         hub_id = MODEL_PINS["risk"]["repo_id"] or "AT707/inferenceguard-modernbert-risk"
@@ -390,7 +441,7 @@ pseudonym_states: Dict[str, ConversationState] = {}
 session_secret_hashes: Dict[str, str] = {}
 session_internal_secrets: Dict[str, str] = {}
 presidio_baseline = PresidioBaseline()
-utility_evaluator = UtilityEvaluator(load_models=True, device="cpu")
+utility_evaluator = UtilityEvaluator(load_models=model_backend() == "local", device="cpu")
 qwen_rewriter = None
 _qwen_next_retry_ts: float = 0.0
 _qwen_init_lock = threading.Lock()
@@ -410,6 +461,17 @@ def get_qwen_rewriter():
         if now < _qwen_next_retry_ts:
             return qwen_rewriter
 
+        if model_backend() == "remote":
+            url = os.getenv("IG_REWRITER_ENDPOINT_URL", "").strip()
+            if not url:
+                logger.warning("IG_MODEL_BACKEND=remote but IG_REWRITER_ENDPOINT_URL is unset; using heuristic rewrites.")
+                _qwen_next_retry_ts = now + 300.0
+                return None
+            qwen_rewriter = RemoteRewriter(url)
+            _rewriter_id_loaded = url
+            _rewriter_rev_loaded = None
+            return qwen_rewriter
+
         from src.rewriter import QwenRewriterInference
         from src.rewriter.inference import SMALL_STUDENT_MODEL
 
@@ -418,7 +480,7 @@ def get_qwen_rewriter():
         hub_id = MODEL_PINS["rewriter"]["repo_id"] or "AT707/inferenceguard-rewriter-v1"
         hub_rev = MODEL_PINS["rewriter"]["revision"]
         base_model = MODEL_PINS["rewriter"]["base_model"] or SMALL_STUDENT_MODEL
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = "cuda" if _cuda_available() else "cpu"
 
         attempts: List[Tuple[str, Optional[str]]] = []
         if prefer_local and local_p is not None:
@@ -437,7 +499,7 @@ def get_qwen_rewriter():
                     adapter_path=target,
                     adapter_revision=rev,
                     device=device,
-                    load_in_4bit=torch.cuda.is_available(),
+                    load_in_4bit=_cuda_available(),
                 )
                 if getattr(candidate, "is_adapter_loaded", False):
                     qwen_rewriter = candidate
@@ -574,7 +636,14 @@ ENGINE_QWEN = "qwen_adapter"
 ENGINE_HEURISTIC = "heuristic"
 ENGINE_PRESIDIO = "presidio_fallback"
 ENGINE_PASSTHROUGH = "passthrough_low_risk"
-REWRITE_ENGINES = (ENGINE_QWEN, ENGINE_HEURISTIC, ENGINE_PRESIDIO, ENGINE_PASSTHROUGH)
+ENGINE_REMOTE = "remote_rewriter"
+REWRITE_ENGINES = (ENGINE_QWEN, ENGINE_HEURISTIC, ENGINE_PRESIDIO, ENGINE_PASSTHROUGH, ENGINE_REMOTE)
+
+
+def _neural_engine(rewriter: Any) -> str:
+    """The in-process Qwen adapter is labelled as such; a hosted endpoint is not,
+    since this process cannot verify which model it serves."""
+    return ENGINE_REMOTE if isinstance(rewriter, RemoteRewriter) else ENGINE_QWEN
 
 TIMING_STAGES = ("presidio", "risk_model", "rewrite", "rescore", "utility", "total")
 
@@ -997,7 +1066,7 @@ def select_rewrite(
         try:
             qwen_out = rewriter.rewrite(text)
             is_fb = hasattr(rewriter, "_heuristic_fallback") and qwen_out == rewriter._heuristic_fallback(text)
-            neural_candidates.append((qwen_out, ENGINE_HEURISTIC if is_fb else ENGINE_QWEN))
+            neural_candidates.append((qwen_out, ENGINE_HEURISTIC if is_fb else _neural_engine(rewriter)))
             trace["qwen_is_fallback"] = is_fb
             trace["qwen_output_raw"] = qwen_out
             trace["qwen_clean_output"] = qwen_out.strip() if qwen_out else ""
@@ -1066,7 +1135,7 @@ def select_rewrite(
                         or sum(1 for sp in stubborn_spans if sp.lower() in ev2[0].lower())
                         < sum(1 for sp in stubborn_spans if sp.lower() in best_neural[0].lower())
                     ):
-                        best_neural = (ev2[0], ev2[1], ev2[2], ENGINE_QWEN)
+                        best_neural = (ev2[0], ev2[1], ev2[2], _neural_engine(rewriter))
                         trace["qwen_clean_output"] = ev2[0]
                         trace["qwen_changed"] = True
             except Exception as exc:
@@ -1231,7 +1300,7 @@ def health_check() -> Any:
         "rewriter_adapter_loaded": rewriter_adapter_loaded,
         "rewriter_model_id": _rewriter_id_loaded or MODEL_PINS["rewriter"]["repo_id"],
         "rewriter_model_revision": _rewriter_rev_loaded,
-        "rewrite_engine_default": ENGINE_QWEN if rewriter_adapter_loaded else ENGINE_HEURISTIC,
+        "rewrite_engine_default": _neural_engine(rewriter) if rewriter_adapter_loaded else ENGINE_HEURISTIC,
     }
 
     if _env_truthy("IG_REQUIRE_MODEL") and not risk_model_loaded:
@@ -1264,8 +1333,8 @@ def readiness_check() -> Any:
         "risk_model_revision": _risk_model_rev_loaded,
         "rewriter_model_id": _rewriter_id_loaded or MODEL_PINS["rewriter"]["repo_id"],
         "rewriter_model_revision": _rewriter_rev_loaded,
-        "device": "cuda" if torch.cuda.is_available() else "cpu",
-        "cuda_available": torch.cuda.is_available(),
+        "device": "cuda" if _cuda_available() else "cpu",
+        "cuda_available": _cuda_available(),
     }
     if not ready:
         from fastapi.responses import JSONResponse
@@ -1282,7 +1351,7 @@ def server_status() -> Dict[str, Any]:
     adapter_p = find_adapter_path()
     risk_p = find_risk_model_path()
 
-    cuda_avail = torch.cuda.is_available()
+    cuda_avail = _cuda_available()
     vram_mb = None
     if cuda_avail:
         try:
@@ -1292,6 +1361,7 @@ def server_status() -> Dict[str, Any]:
 
     return {
         "status": "ok",
+        "model_backend": model_backend(),
         "qwen_adapter_loaded": bool(rewriter and getattr(rewriter, "is_adapter_loaded", False)),
         "qwen_adapter_path": str(_rewriter_id_loaded or adapter_p) if (_rewriter_id_loaded or adapter_p) else None,
         "rewriter_model_id": _rewriter_id_loaded or MODEL_PINS["rewriter"]["repo_id"],

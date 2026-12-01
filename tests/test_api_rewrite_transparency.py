@@ -121,7 +121,7 @@ def test_qwen_internal_fallback_is_labelled_heuristic(client, monkeypatch):
 
 
 def test_every_engine_value_is_declared():
-    assert set(REWRITE_ENGINES) == {"qwen_adapter", "heuristic", "presidio_fallback", "passthrough_low_risk"}
+    assert set(REWRITE_ENGINES) == {"qwen_adapter", "heuristic", "presidio_fallback", "passthrough_low_risk", "remote_rewriter"}
 
 
 def test_rewrite_changed_ignores_whitespace_only():
