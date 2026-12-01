@@ -14,7 +14,7 @@ success where Presidio redaction does not move it at all.
 | **Full report** | [`report.md`](report.md) |
 | **Slides** | [`slides.pdf`](slides.pdf), 8 slides, ~7 min (editable source with speaker notes: [`slides.pptx`](slides.pptx)) |
 | **Demo** | [`demo.mp4`](demo.mp4), recorded walkthrough (5 min 35 sec, shows *"Served rewrite method: Qwen adapter."*) |
-| **Live URL** | *to be added once the container is deployed* |
+| **Live URL** | Not hosted: the risk model needs more memory than a free tier provides (a free Render deploy ran out of memory at 512 MB). Run it locally or with Docker, see [Running it](#running-it); recorded walkthrough in [`demo.mp4`](demo.mp4). |
 | **Timing** | 12 min firm: ~5 min demo inside ~7 min of slides, then 3 min of questions |
 | **Known limitations** | [`../../docs/engineering/known-limitations.md`](../../docs/engineering/known-limitations.md) |
 
@@ -29,6 +29,13 @@ From a clean clone. Python 3.11 is what CI uses.
 
 ```bash
 pip install -r requirements.txt
+```
+
+Optional: the Presidio baseline uses regex patterns unless Presidio is
+installed. For full Presidio NER:
+
+```bash
+pip install presidio-analyzer spacy
 python -m spacy download en_core_web_lg
 ```
 
