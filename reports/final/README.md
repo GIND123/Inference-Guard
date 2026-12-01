@@ -12,7 +12,7 @@ success where Presidio redaction does not move it at all.
 | | |
 |---|---|
 | **Full report** | [`report.md`](report.md) |
-| **Slides** | [`slides.pptx`](slides.pptx), 8 slides, ~7 min. Export to `slides.pdf` before submitting. |
+| **Slides** | [`slides.pdf`](slides.pdf), 8 slides, ~7 min (editable source with speaker notes: [`slides.pptx`](slides.pptx)) |
 | **Demo** | [`demo.mp4`](demo.mp4), recorded walkthrough (5 min 35 sec, shows *"Served rewrite method: Qwen adapter."*) |
 | **Live URL** | *to be added once the container is deployed* |
 | **Timing** | 12 min firm: ~5 min demo inside ~7 min of slides, then 3 min of questions |
@@ -165,11 +165,8 @@ fine-tuning is not yet shown to beat prompting at the sample size we have.
 
 Speaker notes are on every slide.
 
-**Two things to do before submitting:**
-
-1. **Export `slides.pptx` to `slides.pdf`.** The checklist asks for a PDF (or
-   Markdown); the `.pptx` on its own does not satisfy it.
-2. **Put a still from the demo on slide 4.** There is a placeholder box there
-   with the YouTube link alongside it.
+**Slides:** `slides.pdf` is the submission copy, exported from the team's
+Google Slides deck on 1 December 2026; `slides.pptx` is the same version with
+speaker notes. Slide 4 carries a still from the demo.
 
 **Verified:** `reports/final/demo.mp4` shows the Detailed evaluation screen reading *"Served rewrite method: Qwen adapter."* (at 3:18 to 3:27, with risk dropping from 0.72 to 0.07 on the Boston Green Line prompt).
