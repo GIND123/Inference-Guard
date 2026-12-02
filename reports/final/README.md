@@ -54,10 +54,19 @@ uvicorn web.api:app --host 127.0.0.1 --port 8000
 
 Open `http://127.0.0.1:8000`. Paste a message, press **Check my message**.
 
+The **Business gateway** tab needs an upstream model. To try it without one,
+start with simulated replies (labelled as simulated in every response):
+
+```bash
+IG_DEMO_MODE=true uvicorn web.api:app --host 127.0.0.1 --port 8000
+```
+
 **Or run the container:**
 
 ```bash
 docker compose up --build
+# or, with simulated replies for the Business gateway tab:
+IG_DEMO_MODE=true docker compose up --build
 ```
 
 One worker, deliberately, conversation state is process-local, so a second

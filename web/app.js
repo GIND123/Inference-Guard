@@ -151,7 +151,15 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/health", {signal: AbortSignal.timeout(8000)});
       const health = await response.json();
       if (!response.ok || health.status !== "ok") throw new Error();
-      $("connection").textContent = "Backend connected"; $("connection").dataset.state = "ok";
+      if (health.risk_model_source === "fallback_rule_based") {
+        // No risk model connected (e.g. hosted without model endpoints): say so, since
+        // rule-based scores are much weaker than the model the report measures.
+        $("connection").textContent = "Risk model not connected: scores are rule-based estimates";
+        $("connection").dataset.state = "warn";
+        $("connection").hidden = false;
+      } else {
+        $("connection").textContent = "Backend connected"; $("connection").dataset.state = "ok";
+      }
     } catch (_) { $("connection").textContent = "Backend unavailable"; $("connection").dataset.state = "down"; }
   }
   function setBusy(value) {
@@ -334,7 +342,7 @@ document.addEventListener("DOMContentLoaded", () => {
     updateTurnControls((history.length || turn.turn_number || 0) + 1);
     for (const [id, key] of [["util-cosine","cosine_similarity"],["util-forward","nli_forward"],["util-backward","nli_backward"],["util-composite","utility_score"]]) $(id).textContent = number(utility[key],4);
     $("utility-method").textContent = utility.utility_backend === "model" ? "These scores come from models that compare the two versions. Check the wording for important changes." : utility.utility_backend === "fallback" ? "Some scores use simple text checks that can miss changes in meaning. Compare both versions before using the suggestion." : "The scoring method is unavailable. Compare both versions to check for changes in meaning.";
-    const engines = {qwen_adapter:"Qwen adapter",heuristic:"rule-based rewriting",presidio_fallback:"baseline masking fallback",passthrough_low_risk:"original text retained"};
+    const engines = {qwen_adapter:"Qwen adapter",remote_rewriter:"hosted rewriter",heuristic:"rule-based rewriting",presidio_fallback:"baseline masking fallback",passthrough_low_risk:"original text retained"};
     $("rewrite-method").textContent = "Served rewrite method: " + (engines[data.rewrite_engine] || "not reported") + ".";
     $("empty").hidden = true; $("results").hidden = false; updateStale();
   }

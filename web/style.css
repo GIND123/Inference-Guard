@@ -110,6 +110,7 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px; bor
 .connection::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
 .connection[data-state="ok"]::before { background: #2f9e64; box-shadow: 0 0 0 3px #2f9e6422; }
 .connection[data-state="down"]::before { background: var(--red); box-shadow: 0 0 0 3px #b4322b22; }
+.connection[data-state="warn"]::before { background: var(--amber); box-shadow: 0 0 0 3px #b8860b22; }
 
 /* Page -------------------------------------------------------------------------------- */
 .page { flex: 1; width: 100%; max-width: 1160px; margin: 0 auto; padding: 44px 28px 64px; }
