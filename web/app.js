@@ -151,7 +151,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch("/health", {signal: AbortSignal.timeout(8000)});
       const health = await response.json();
       if (!response.ok || health.status !== "ok") throw new Error();
-      if (health.risk_model_source === "fallback_rule_based") {
+      if (health.model_online === false) {
+        $("connection").textContent = "The model is currently offline";
+        $("connection").dataset.state = "down";
+        $("connection").hidden = false;
+      } else if (health.risk_model_source === "fallback_rule_based") {
         // No risk model connected (e.g. hosted without model endpoints): say so, since
         // rule-based scores are much weaker than the model the report measures.
         $("connection").textContent = "Risk model not connected: scores are rule-based estimates";
@@ -368,7 +372,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }),
         signal: AbortSignal.timeout(180000)
       });
-      if (!response.ok) throw new Error("The server returned status " + response.status + ".");
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        if (body?.detail?.error === "model_offline") {
+          message((body.detail.message || "The model is currently offline. Please try again later.") + " Your text is still here.");
+          checkConnection();
+          return;
+        }
+        throw new Error("The server returned status " + response.status + ".");
+      }
       const data = await response.json();
       if (typeof data.rewritten_text !== "string" || !data.risk_summary || typeof data.risk_summary !== "object") throw new Error("The server returned an incomplete analysis.");
       latest = {session_id:session,user_id:"demo_user",input_text:text,exported_at:new Date().toISOString(),client_latency_seconds:(performance.now()-start)/1000,response:data};
@@ -555,6 +567,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         if (!resp.ok) {
           const body = await resp.json().catch(() => ({}));
+          if (body?.detail?.error === "model_offline") {
+            throw new Error(body.detail.message || "the model is currently offline. Please try again later.");
+          }
           if (body?.detail?.error === "upstream_unavailable") {
             throw new Error("no AI model is connected. Add one under “Connect a live LLM” below, or start the server with IG_DEMO_MODE=true for demo replies.");
           }

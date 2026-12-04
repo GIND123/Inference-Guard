@@ -14,7 +14,7 @@ success where Presidio redaction does not move it at all.
 | **Full report** | [`report.md`](report.md) |
 | **Slides** | [`slides.pdf`](slides.pdf), 8 slides, ~7 min (editable source with speaker notes: [`slides.pptx`](slides.pptx)) |
 | **Demo** | [`demo.mp4`](demo.mp4), recorded walkthrough (5 min 35 sec, shows *"Served rewrite method: Qwen adapter."*) |
-| **Live URL** | Not hosted: the risk model needs more memory than a free tier provides (a free Render deploy ran out of memory at 512 MB). Run it locally or with Docker, see [Running it](#running-it); recorded walkthrough in [`demo.mp4`](demo.mp4). |
+| **Live URL** | <https://inference-guard-api-l0s0.onrender.com>. The UI is hosted, but the models are not yet (they need more memory than the free tier), so checks there say the model is offline. To try the product, run it locally or with Docker, see [Running it](#running-it); recorded walkthrough in [`demo.mp4`](demo.mp4). The first visit after idle can take about a minute while the free instance wakes up. |
 | **Timing** | 12 min firm: ~5 min demo inside ~7 min of slides, then 3 min of questions |
 | **Known limitations** | [`../../docs/engineering/known-limitations.md`](../../docs/engineering/known-limitations.md) |
 
