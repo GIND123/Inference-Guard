@@ -92,10 +92,34 @@ app = FastAPI(title="InferenceGuard API", version="1.0.0")
 @app.exception_handler(RemoteModelError)
 async def _remote_model_unavailable(_request: Any, exc: RemoteModelError) -> JSONResponse:
     """A configured hosted model failed. Say so; never substitute rule scores silently."""
+    logger.warning("Remote model unavailable: %s", exc)
+    return model_offline_response()
+
+
+MODEL_OFFLINE_MESSAGE = "The model is currently offline. Please try again later."
+# Routes that need the risk model. Static files, /health and /status stay up.
+MODEL_ROUTES = frozenset({"/analyze", "/rewrite", "/v1/chat/completions", "/v1/support/webhook"})
+
+
+def model_offline_response() -> JSONResponse:
     return JSONResponse(
         status_code=503,
-        content={"detail": {"error": "remote_model_unavailable", "message": str(exc)}},
+        content={"detail": {"error": "model_offline", "message": MODEL_OFFLINE_MESSAGE}},
     )
+
+
+def model_online() -> bool:
+    """Local mode keeps its rule-based fallback; remote mode needs a reachable risk model."""
+    return model_backend() == "local" or get_risk_model() is not None
+
+
+@app.middleware("http")
+async def _model_offline_guard(request: Any, call_next: Any) -> Any:
+    """With IG_MODEL_BACKEND=remote and no risk model configured, the UI and
+    /health stay up but model routes answer 503 model_offline."""
+    if request.method == "POST" and request.url.path in MODEL_ROUTES and not model_online():
+        return model_offline_response()
+    return await call_next(request)
 
 
 def allowed_origins() -> List[str]:
@@ -1294,6 +1318,8 @@ def health_check() -> Any:
         "version": "1.0.0",
         "risk_model_loaded": risk_model_loaded,
         "risk_model_source": "model" if risk_model_loaded else "fallback_rule_based",
+        "model_backend": model_backend(),
+        "model_online": model_online(),
         "risk_model_backend": _risk_model_source if risk_model_loaded else "fallback_rule_based",
         "risk_model_id": _risk_model_id_loaded or MODEL_PINS["risk"]["repo_id"],
         "risk_model_revision": _risk_model_rev_loaded,
