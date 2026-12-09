@@ -90,8 +90,8 @@ Keep one worker: conversation state is process-local.
 
 | situation | behaviour |
 |---|---|
-| `IG_RISK_ENDPOINT_URL` unset | rule-based scores; `/status` reports `fallback_rule_based`, `/ready` returns 503, and the UI shows "Risk model not connected: scores are rule-based estimates" |
-| risk endpoint errors or returns an unreadable shape | `/analyze` returns 503 `remote_model_unavailable`; rule scores are never substituted silently |
+| `IG_RISK_ENDPOINT_URL` unset | the UI and `/health` stay up (`model_online: false`); `/analyze`, `/rewrite`, `/v1/chat/completions` and `/v1/support/webhook` return 503 `model_offline`, and the UI shows "The model is currently offline. Please try again later." |
+| risk endpoint errors or returns an unreadable shape | same 503 `model_offline` (details in the server log); rule scores are never substituted silently |
 | `IG_REWRITER_ENDPOINT_URL` unset or failing | heuristic rewrites, labelled `heuristic` |
 | rewriter endpoint answers | labelled `remote_rewriter` ("hosted rewriter"), not `qwen_adapter`, because the API cannot verify which model the endpoint serves |
 
