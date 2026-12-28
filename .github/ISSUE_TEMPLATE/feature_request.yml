@@ -1,0 +1,59 @@
+name: Feature request
+description: Suggest a feature, baseline, dataset or evaluation
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Please use invented examples only, never real personal information.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the research or practical need, and who it is for.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should InferenceGuard do? Include an example input and the output you would expect, if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, or existing tools or papers that already do something similar.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - New rewriting or redaction method
+        - New baseline or comparison
+        - Evaluation, metrics or benchmark data
+        - Risk model
+        - Multi-turn conversation tracking
+        - Web UI or HTTP API
+        - Python API
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: How would we know it works?
+      description: For methods and models, the metric or benchmark that should improve (for example held-out attack success rate, utility, or latency).
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to work on this?
+      options:
+        - "Yes, I would like to open a pull request"
+        - "Maybe, with some guidance"
+        - "No"
+    validations:
+      required: true
