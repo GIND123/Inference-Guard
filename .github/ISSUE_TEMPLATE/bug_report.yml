@@ -1,0 +1,97 @@
+name: Bug report
+description: Something does not work as documented
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem.
+
+        **Use invented text only.** Do not paste real personal information, yours or anyone else's, or SynthPAI comment text.
+        **Security or privacy problem?** Do not file it here. Follow [SECURITY.md](https://github.com/GIND123/Inference-Guard/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands or code, and an invented input text that triggers the problem.
+      placeholder: |
+        1. pip install -e .
+        2. uvicorn web.api:app --host 127.0.0.1 --port 8000
+        3. Paste "My co-op ends in December..." and press Check my message
+        4. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or logs
+      description: Paste the traceback or log lines. Remove anything that contains real user text.
+      render: text
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Web UI or HTTP API (web/api.py)
+        - Container API (src/api/app.py)
+        - Business gateway or support SDK
+        - Risk model
+        - Rewriter
+        - Explicit PII baseline (Presidio)
+        - Multi-turn conversation tracking
+        - Evaluation harness or scripts
+        - Data, splits or dataset download
+        - Training
+        - Documentation
+        - Other or not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: run-mode
+    attributes:
+      label: How are you running it?
+      options:
+        - Local Python
+        - Docker or docker compose
+        - Remote model backend (IG_MODEL_BACKEND=remote)
+        - Colab
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: A release tag, or the output of `git rev-parse --short HEAD`
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, torch and transformers versions, CPU or GPU, and any IG_* or *_MODEL_ID environment variables you set.
+      placeholder: |
+        OS: macOS 15 / Ubuntu 24.04 / Windows 11
+        Python: 3.11
+        torch: 2.14.1, transformers: 5.20.1
+        Device: CPU
+        RISK_MODEL_ID=...
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: My report contains no real personal information.
+          required: true
+        - label: I searched existing issues and this is not a duplicate.
+          required: true

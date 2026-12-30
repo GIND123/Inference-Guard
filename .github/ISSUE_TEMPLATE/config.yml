@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security or privacy problem
+    url: https://github.com/GIND123/Inference-Guard/security/policy
+    about: Please report vulnerabilities and privacy problems privately, not in a public issue.
+  - name: How to contribute and get support
+    url: https://github.com/GIND123/Inference-Guard/blob/main/CONTRIBUTING.md
+    about: Development setup, tests, and where to ask questions.
