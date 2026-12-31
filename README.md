@@ -196,7 +196,7 @@ curl http://localhost:8000/health
 curl http://localhost:8000/ready
 ```
 
-See [docs/PRODUCTION_DEPLOYMENT.md](file:///c:/Users/annat/Downloads/Inference-Guard-main/docs/PRODUCTION_DEPLOYMENT.md) for full deployment documentation.
+See [docs/PRODUCTION_DEPLOYMENT.md](docs/PRODUCTION_DEPLOYMENT.md) for full deployment documentation.
 
 ## Hugging Face Hub Hosting (RoBERTa Risk Model)
 Package and publish the RoBERTa multi-task risk classifier directly to the Hugging Face Hub:
@@ -208,6 +208,9 @@ python scripts/host_roberta_on_hf.py \
 ```
 
 Or deploy using the standalone `hf_roberta_risk_model/` module with remote code execution.
-See [docs/HUGGINGFACE_ROBERTA_HOSTING.md](file:///c:/Users/annat/Downloads/Inference-Guard-main/docs/HUGGINGFACE_ROBERTA_HOSTING.md) for detailed instructions.
 
 
+
+## How to Cite
+
+If you use InferenceGuard in your research, please cite it. The citation metadata is in [CITATION.cff](CITATION.cff); on GitHub, the **Cite this repository** button in the sidebar turns it into APA or BibTeX. Changes in each release are listed in [CHANGELOG.md](CHANGELOG.md).
