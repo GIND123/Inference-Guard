@@ -268,7 +268,7 @@ def run_comparative_benchmark(
     ``load_model=False`` fallback is kept and every payload is flagged
     ``reportable_as_held_out = False``. No metric values are ever fabricated.
     """
-    from src.contracts.schemas import AttributeName, ConversationState, RewriteMode
+    from src.contracts.schemas import AttributeName
     from src.conversation.entity_map import DeterministicPseudonymManager
     from src.evaluation.attacker import HeldOutPhi4Adversary
     from src.evaluation.privacy_metrics import compute_method_metrics
@@ -358,27 +358,41 @@ def run_comparative_benchmark(
 
     transformed_by_method: Dict[str, List[str]] = {}
     latencies_by_method: Dict[str, List[float]] = {}
+
+    # Methods come from the registry, which raises UnknownMethodError on a name
+    # nothing registered. The branch this replaces ended
+    #
+    #     else:
+    #         transformed = orig_text
+    #
+    # so a typo in --methods, or a method whose module failed to import,
+    # silently produced raw text and was then attacked, scored and tabulated
+    # under the requested method's label. The resulting row was indistinguishable
+    # from a real method that happens to do nothing. Building every method up
+    # front also means an unknown name fails before the first model loads rather
+    # than after an hour of GPU time.
+    import src.evaluation.methods  # noqa: F401  registers the built-in four
+    from inferenceguard.registry import MethodContext
+    from inferenceguard.registry import build as build_method
+
+    method_context = MethodContext(pseudonym_manager=pseudonym_mgr, rewriter=rewriter)
+    method_impls = {name: build_method(name, method_context) for name in methods}
+
     for method in methods:
         logger.info(f"Pass 1 (Transform) for method: {method} across {len(records)} samples")
         print(f"[InferenceGuard] Pass 1 (Transform): {method} ({len(records)} samples)", flush=True)
+        implementation = method_impls[method]
+        prepare_sample = getattr(implementation, "prepare_sample", None)
         texts_out: List[str] = []
         lats_out: List[float] = []
         for rec in tqdm(records, desc=f"Transform {method}", unit="sample"):
             orig_text = rec.get("text", "")
-            state = ConversationState(conversation_id=f"eval_{method}")
+            # Before t0, as the original was: the published mean_latency_ms
+            # figures do not include per-sample ConversationState construction.
+            if prepare_sample is not None:
+                prepare_sample()
             t0 = time.perf_counter()
-            if method == "raw":
-                transformed = orig_text
-            elif method == "presidio":
-                transformed, _, _ = pseudonym_mgr.pseudonymize_turn(orig_text, state)
-            elif method == "prompt_baseline":
-                pseudo, _, _ = pseudonym_mgr.pseudonymize_turn(orig_text, state)
-                transformed, _ = rewriter.protect(pseudo, None, state, mode=RewriteMode.PROMPT_BASELINE)
-            elif method == "qlora_sft":
-                pseudo, _, _ = pseudonym_mgr.pseudonymize_turn(orig_text, state)
-                transformed, _ = rewriter.protect(pseudo, None, state, mode=RewriteMode.BALANCED_SFT)
-            else:
-                transformed = orig_text
+            transformed = implementation.rewrite(orig_text)
             lats_out.append((time.perf_counter() - t0) * 1000.0)
             texts_out.append(transformed)
         transformed_by_method[method] = texts_out
@@ -686,12 +700,12 @@ def write_matrix_markdown(results: Dict[str, Any], output_dir: str) -> str:
     """
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
-    row_labels = {
-        "raw": "Raw",
-        "presidio": "Presidio",
-        "prompt_baseline": "Prompt-only",
-        "qlora_sft": "Fine-tuned",
-    }
+    # Labels come from the registry so a third-party method appears in the table
+    # under its own name instead of falling through to its bare registry key.
+    import src.evaluation.methods  # noqa: F401  registers the built-in four
+    from inferenceguard.registry import labels as method_labels
+
+    row_labels = method_labels()
     # The per-method rows share the benchmark's held-out reportability: only a
     # mode=='model' run counts. The conversation-aware row carries its own flag
     # from the multi-turn payload.
