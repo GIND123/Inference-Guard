@@ -32,10 +32,27 @@ dev = [
     "ruff>=0.4.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/GIND123/Inference-Guard"
+Repository = "https://github.com/GIND123/Inference-Guard"
+Issues = "https://github.com/GIND123/Inference-Guard/issues"
+Changelog = "https://github.com/GIND123/Inference-Guard/blob/main/CHANGELOG.md"
+
 [project.scripts]
 inference-guard-api = "src.api.app:main"
-host-roberta = "scripts.host_roberta_on_hf:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*", "web*", "scripts*", "hf_roberta_risk_model*"]
+# `inferenceguard` is the public API and the name callers import. `src` is the
+# implementation it delegates to, still shipped because `inferenceguard`
+# re-exports from it and because `src.*` paths appear in published artifacts.
+#
+# `web`, `scripts` and `hf_roberta_risk_model` are deliberately NOT shipped.
+# Installing them put three of the most commonly squatted top-level names in
+# Python into site-packages, where any other project doing the same thing
+# collides with us and the failure mode is a silent wrong import. They are a
+# demo UI, maintainer utilities and a Hub upload directory: all useful from a
+# clone, none of them library surface. `host-roberta` was a console script
+# pointing into `scripts`, so it goes too; run it as
+# `python scripts/host_roberta_on_hf.py` from a clone.
+include = ["inferenceguard*", "src*"]
