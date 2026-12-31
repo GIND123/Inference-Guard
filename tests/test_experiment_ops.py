@@ -2,14 +2,20 @@ from pathlib import Path
 
 import copy
 
-import yaml
+import pytest
 
-from scripts.validate_experiment import (
+# Guard above the heavy imports so this reports as skipped rather than
+# failing collection on a machine without the stack. See tests/README.md.
+pytest.importorskip("yaml", reason="needs optional PyYAML; see tests/README.md")
+
+import yaml  # noqa: E402
+
+from scripts.validate_experiment import (  # noqa: E402
     validate_config,
     validate_record,
     validate_session08_reportability,
 )
-from scripts.summarize_experiment import (
+from scripts.summarize_experiment import (  # noqa: E402
     build_summary,
     build_session08_evaluation_summary,
     summarize_session08_reportability,

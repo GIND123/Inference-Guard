@@ -1,7 +1,13 @@
 """Dashed US SSNs are aliased like phone numbers; look-alike numbers are left alone."""
 
-from src.contracts.schemas import ConversationState
-from src.conversation.entity_map import DeterministicPseudonymManager
+import pytest
+
+# Guard above the heavy imports so this reports as skipped rather than
+# failing collection on a machine without the stack. See tests/README.md.
+pytest.importorskip("pydantic", reason="needs optional pydantic; see tests/README.md")
+
+from src.contracts.schemas import ConversationState  # noqa: E402
+from src.conversation.entity_map import DeterministicPseudonymManager  # noqa: E402
 
 
 def _run(text, referents_only):

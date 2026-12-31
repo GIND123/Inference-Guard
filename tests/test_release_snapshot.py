@@ -2,16 +2,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
+import pytest
 
-from scripts.check_release_evidence import (
+# Guard above the heavy imports so this reports as skipped rather than
+# failing collection on a machine without the stack. See tests/README.md.
+pytest.importorskip("yaml", reason="needs optional PyYAML; see tests/README.md")
+
+import yaml  # noqa: E402
+
+from scripts.check_release_evidence import (  # noqa: E402
     check_release_evidence,
 )
-from scripts.check_release_snapshot import (
+from scripts.check_release_snapshot import (  # noqa: E402
     compare_release_snapshot,
 )
 
-from tests.test_release_evidence import (
+from tests.test_release_evidence import (  # noqa: E402
     make_fixture,
     write_json,
 )
