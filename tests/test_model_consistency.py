@@ -155,7 +155,7 @@ def test_unknown_attribute_still_raises_attribute_error():
     import src.rewriter as r
 
     with pytest.raises(AttributeError):
-        r.not_a_real_name
+        r.not_a_real_name  # noqa: B018  the bare access IS the assertion
 
 
 # --- honesty of the names we ship ----------------------------------------
@@ -247,7 +247,6 @@ def test_committed_readiness_artifact_matches_a_fresh_run():
     as far as it did. Compares the committed verdict against a fresh run.
     """
     import json
-    import subprocess
 
     artifact = ROOT / "experiments" / "session08_heldout_eval_v1" / "readiness.json"
     script = ROOT / "scripts" / "check_eval_readiness.py"
@@ -279,7 +278,6 @@ def test_env_files_are_ignored_but_the_example_is_not():
     untracked-but-not-ignored file, which is one `git add -A` from being
     public and irreversible.
     """
-    import subprocess
 
     def ignored(name: str) -> bool:
         return subprocess.run(

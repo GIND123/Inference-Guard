@@ -93,7 +93,10 @@ _EXPORTS = {
     "compute_method_metrics": ("src.evaluation.privacy_metrics", "compute_method_metrics"),
 }
 
-__all__ = ["ATTRIBUTES", "__version__", *sorted(_EXPORTS)]
+# Derived from _EXPORTS rather than written out, so the two cannot drift.
+# ruff cannot prove a starred unpack contains only strings; the keys of
+# _EXPORTS are string literals and test_public_api.py asserts the result.
+__all__ = ["ATTRIBUTES", "__version__", *sorted(_EXPORTS)]  # noqa: PLE0604
 
 
 def __getattr__(name: str) -> Any:

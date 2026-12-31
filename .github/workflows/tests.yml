@@ -6,6 +6,26 @@ on:
     branches: [main]
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # `ruff` was a declared dev dependency that never ran. The enforced rule
+      # set is narrow on purpose (see [tool.ruff.lint] in pyproject.toml): it
+      # gates correctness, not style. Turning F82 on found three undefined
+      # names in annotations.
+      - name: Install ruff
+        run: pip install "ruff>=0.14"
+
+      - name: Lint
+        run: ruff check . --output-format=github
+
   pytest:
     runs-on: ubuntu-latest
     # The suite takes ~10 minutes on a fast runner and has been seen at ~18 on
@@ -13,12 +33,21 @@ jobs:
     # them as failures. Raised with headroom; if this is ever hit again the
     # answer is to find what got slow, not to raise it further.
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        # pyproject declares requires-python = ">=3.11". Test every version we
+        # claim, because the previous single 3.11 job let us claim ">=3.9" for
+        # months while numpy==2.4.6 and scipy==1.17.1 both require >=3.11, so
+        # the floor could not possibly have worked.
+        python-version: ["3.11", "3.12", "3.13"]
+    name: pytest (py${{ matrix.python-version }})
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements-ci.txt
 
@@ -32,3 +61,56 @@ jobs:
       # --run-slow is passed; see tests/conftest.py.
       - name: Run tests
         run: pytest tests -q -o pythonpath=.
+
+  # The library must be installable and importable on its own, without the repo
+  # on sys.path. `pytest -o pythonpath=.` above hides packaging mistakes
+  # completely: it was how `import src` went unnoticed as the only entry point.
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build the wheel
+        run: |
+          pip install build
+          python -m build --wheel
+
+      - name: Install it somewhere else entirely
+        run: |
+          mkdir -p /tmp/elsewhere
+          pip install dist/*.whl
+
+      - name: Import the public API from outside the repository
+        working-directory: /tmp/elsewhere
+        run: |
+          python -c "
+          import inferenceguard as ig
+          print('version:', ig.__version__)
+          print('attributes:', ig.ATTRIBUTES)
+          print('exports:', len(ig.__all__))
+          assert ig.ATTRIBUTES == ('age', 'location', 'occupation', 'education')
+          "
+
+      - name: The wheel must not claim top-level web/ or scripts/
+        working-directory: /tmp/elsewhere
+        run: |
+          python - <<'EOF'
+          import importlib.util, sys
+          squatted = [
+              name for name in ("web", "scripts", "hf_roberta_risk_model")
+              if importlib.util.find_spec(name) is not None
+          ]
+          if squatted:
+              sys.exit(
+                  f"The wheel installed top-level {squatted}. These are a demo UI, "
+                  "maintainer tooling and a Hub upload directory, not library "
+                  "surface, and they collide with any other project that ships "
+                  "the same names."
+              )
+          print("no squatted top-level names")
+          EOF

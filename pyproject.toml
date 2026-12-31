@@ -7,7 +7,7 @@ name = "inference-guard"
 version = "1.0.0"
 description = "Production privacy firewall neutralizing inferential leakage in LLMs"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 dependencies = [
     "torch>=2.1.0",
     "transformers>=4.40.0",
@@ -56,3 +56,47 @@ where = ["."]
 # pointing into `scripts`, so it goes too; run it as
 # `python scripts/host_roberta_on_hf.py` from a clone.
 include = ["inferenceguard*", "src*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [
+    "*.ipynb",
+    "artifacts",
+    "data",
+    "experiments",
+    "hf_roberta_risk_model",
+]
+
+[tool.ruff.lint]
+# A deliberately narrow starting set: the rules that catch things which are
+# *wrong*, not things which are differently styled. All of these pass today, so
+# the lint job gates rather than decorates.
+#
+# The wider modernisation backlog (1,094 non-PEP585 annotations, 346 implicit
+# Optionals, 62 unused imports) is real and worth doing, but it is a mechanical
+# change across 144 files and belongs in its own series of pull requests, not
+# wedged into a CI change. Widen this list as those land.
+select = [
+    "E4",     # import placement and shadowing
+    "E7",     # ambiguous names, comparison mistakes
+    "E9",     # syntax and IO errors
+    "F6",     # f-string and literal mistakes
+    "F7",     # break/return outside a loop or function
+    "F82",    # undefined names: three were found and fixed by turning this on
+    "F811",   # redefinition of an unused name
+    "PLE",    # pylint errors
+    "B018",   # useless expression
+]
+ignore = [
+    # Imports after the first statement are deliberate and pervasive here. Test
+    # modules put `pytest.importorskip(...)` above their heavy imports so the
+    # optional tier skips instead of aborting collection (see tests/README.md),
+    # and several scripts set up sys.path before importing the package.
+    "E402",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Re-exports: the point of the module is to make the names importable.
+"inferenceguard/__init__.py" = ["F401"]
+"src/*/__init__.py" = ["F401"]

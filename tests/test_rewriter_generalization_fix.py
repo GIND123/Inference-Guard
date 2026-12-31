@@ -202,7 +202,7 @@ def test_augmented_rows_flow_through_build_teacher_sft(tmp_path):
     manifest = ts.build_teacher_sft(records, fake_generate, nli, tmp_path,
                                     augmented_records=aug_records, augment_mode="deterministic")
     assert manifest["augmented"]["accepted_rows"] == 5
-    rows = [json.loads(l) for l in (tmp_path / "train.jsonl").read_text().splitlines()]
+    rows = [json.loads(line) for line in (tmp_path / "train.jsonl").read_text().splitlines()]
     aug_rows = [r for r in rows if r["metadata"]["source"] == "augment"]
     assert len(aug_rows) == 5
     assert all(r["metadata"]["position"] == "preamble" for r in aug_rows)
@@ -288,7 +288,8 @@ def test_evaluator_flags_lost_invariants():
 def test_annotated_benchmark_exists_and_has_spans():
     if not BENCH_ANNOTATED.exists():
         pytest.skip("annotated benchmark not generated")
-    cases = [json.loads(l) for l in BENCH_ANNOTATED.read_text(encoding="utf-8").splitlines() if l.strip()]
+    cases = [json.loads(line) for line in BENCH_ANNOTATED.read_text(encoding="utf-8").splitlines()
+             if line.strip()]
     assert len(cases) >= 50
     total = sum(len(c["pii_spans"]) for c in cases)
     assert total >= 80

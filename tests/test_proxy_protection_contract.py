@@ -107,7 +107,8 @@ def test_container_runs_a_single_worker():
     """Aliases and cumulative leakage live in a process-local dict, so a
     second worker splits one conversation across two states."""
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    cmd = [l for l in dockerfile.splitlines() if l.startswith("CMD [") and "uvicorn" in l]
+    cmd = [line for line in dockerfile.splitlines()
+           if line.startswith("CMD [") and "uvicorn" in line]
     assert cmd, "no uvicorn CMD found in the Dockerfile"
     workers = re.search(r'"--workers",\s*"(\d+)"', cmd[-1])
     assert workers, "worker count is not pinned"

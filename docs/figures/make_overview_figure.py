@@ -93,7 +93,8 @@ def wrap(s, font, max_w):
     for w_ in words:
         t = (cur + " " + w_).strip()
         if d.textlength(t, font=font) > max_w * S and cur:
-            lines.append(cur); cur = w_
+            lines.append(cur)
+            cur = w_
         else:
             cur = t
     if cur:

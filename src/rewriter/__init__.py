@@ -36,7 +36,8 @@ def __getattr__(name: str) -> Any:
 def __dir__() -> list[str]:
     return sorted(__all__)
 
-import sys, importlib.util
+import importlib.util
+import sys
 from pathlib import Path
 
 class _RewriterMetaFinder:

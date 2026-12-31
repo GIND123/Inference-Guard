@@ -13,7 +13,7 @@ import logging
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Set
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 # Guard against broken multimodal C++ binary extensions in Colab (torchvision, torchaudio CUDA mismatches)
 for _broken_pkg in ("torchvision", "torchaudio"):
