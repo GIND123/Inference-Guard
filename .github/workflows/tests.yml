@@ -8,7 +8,11 @@ on:
 jobs:
   pytest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The suite takes ~10 minutes on a fast runner and has been seen at ~18 on
+    # a slow one, so a 20-minute cap was cancelling healthy runs and reporting
+    # them as failures. Raised with headroom; if this is ever hit again the
+    # answer is to find what got slow, not to raise it further.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
 
