@@ -13,6 +13,10 @@ pytest.importorskip(
     "pydantic",
     reason="needs the optional pydantic dependency; see tests/README.md",
 )
+# attribution and calibrate both import torch and numpy at module scope, so
+# guarding on pydantic alone left this erroring on a partial install.
+pytest.importorskip("numpy", reason="needs optional numpy; see tests/README.md")
+pytest.importorskip("torch", reason="needs optional torch; see tests/README.md")
 
 from src.contracts.schemas import AttributeName
 from src.risk_model.attribution import SyntaxAlignedCueAttributor

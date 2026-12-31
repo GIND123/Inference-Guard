@@ -24,6 +24,13 @@ it is not. So the contract needs a test rather than a paragraph.
 This runs `--collect-only` in a subprocess with the optional dependencies made
 unimportable, and asserts the collector reports no errors. `--collect-only`
 means no test body executes, so this does not recurse into itself.
+
+One limitation to know when reading a local pass: the blocker can only *remove*
+dependencies, never supply them. On a machine with none of the optional stack
+installed, all three profiles below collapse into the same run, and the partial
+profiles prove nothing. They discriminate where the full stack is present, which
+is CI, and which is also where this test matters most, because CI is the
+environment where a missing guard is otherwise invisible.
 """
 
 from __future__ import annotations
@@ -93,12 +100,46 @@ for _name in list(sys.modules):
 '''
 
 
-@pytest.fixture(scope="module")
-def collect_without_optional_dependencies(tmp_path_factory):
-    """Collect the suite in a subprocess where the optional stack cannot import."""
+# Blocking everything is not the only way a machine is incomplete, and it is not
+# the way that actually hides bugs. A partial install is the normal state for a
+# contributor who installed what they needed for the part they are working on,
+# and it is strictly harder to satisfy: a guard on one absent dependency passes,
+# the module keeps importing, and then dies on a different absent dependency one
+# frame above the guard.
+#
+# tests/test_attribution.py was exactly this. It guarded `pydantic`, which was
+# present, then imported src.risk_model.attribution, which needs torch, which
+# was not. The all-or-nothing profile never caught it because `pydantic` was
+# blocked too, so the guard skipped the module before it could fail.
+BLOCKING_PROFILES = {
+    # A clean machine with nothing but pytest.
+    "nothing_installed": OPTIONAL_DEPENDENCIES,
+    # The pure-python bits arrived, the compiled stack did not. This is the
+    # profile that found the risk_model regression.
+    "pydantic_and_yaml_only": tuple(
+        d for d in OPTIONAL_DEPENDENCIES if d not in {"pydantic", "pydantic_core", "yaml"}
+    ),
+    # Everything except deep learning: a reviewer who ran `pip install -e .`
+    # and skipped the multi-gigabyte torch wheel.
+    "no_deep_learning_stack": (
+        "torch",
+        "transformers",
+        "peft",
+        "trl",
+        "datasets",
+        "accelerate",
+        "spacy",
+        "presidio_analyzer",
+        "presidio_anonymizer",
+    ),
+}
+
+
+def _collect_with_blocked(blocked, tmp_path_factory):
+    """Run `--collect-only` in a subprocess where `blocked` cannot import."""
     blocker_dir = tmp_path_factory.mktemp("blocker")
     (blocker_dir / "sitecustomize.py").write_text(
-        _BLOCKER.format(blocked=set(OPTIONAL_DEPENDENCIES)), encoding="utf-8"
+        _BLOCKER.format(blocked=set(blocked)), encoding="utf-8"
     )
 
     env = dict(os.environ)
@@ -127,6 +168,12 @@ def collect_without_optional_dependencies(tmp_path_factory):
     )
 
 
+@pytest.fixture(scope="module", params=sorted(BLOCKING_PROFILES), ids=sorted(BLOCKING_PROFILES))
+def collect_without_optional_dependencies(request, tmp_path_factory):
+    """Collect the suite under each way a machine can be incomplete."""
+    return _collect_with_blocked(BLOCKING_PROFILES[request.param], tmp_path_factory)
+
+
 def test_no_module_errors_during_collection(collect_without_optional_dependencies):
     """No module may fail to import at collection time. Skipping is fine."""
     result = collect_without_optional_dependencies
@@ -142,9 +189,10 @@ def test_no_module_errors_during_collection(collect_without_optional_dependencie
         "These test modules fail collection when the optional dependencies are "
         "absent, which aborts the entire run instead of skipping them:\n  "
         + "\n  ".join(offenders)
-        + "\n\nPut a `pytest.importorskip(...)` above the heavy imports, or make "
-        "the package __init__ they go through import lazily (PEP 562), as "
-        "src/api, src/data and src/rewriter do. See tests/README.md.\n\n"
+        + "\n\nPut a `pytest.importorskip(...)` above the heavy imports for "
+        "every dependency the module needs, not just one of them, or make the "
+        "package __init__ they go through import lazily (PEP 562), as src/api, "
+        "src/data, src/rewriter and src/risk_model do. See tests/README.md.\n\n"
         f"--- collector output ---\n{output[-4000:]}"
     )
 
