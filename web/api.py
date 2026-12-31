@@ -18,8 +18,9 @@ import shutil
 import subprocess
 import threading
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Sequence, Tuple
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -86,7 +87,20 @@ def model_backend() -> str:
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="InferenceGuard API", version="1.0.0")
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Load the risk model at server startup, not at import.
+
+    Importing this module must not need the local model stack. A missing
+    dependency raises here, so the server refuses to start instead of quietly
+    serving rule-based scores.
+    """
+    get_risk_model()
+    yield
+
+
+app = FastAPI(title="InferenceGuard API", version="1.0.0", lifespan=_lifespan)
 
 
 @app.exception_handler(RemoteModelError)
@@ -384,10 +398,10 @@ def _init_risk_model() -> Optional[Callable[[str], Dict[str, float]]]:
                 logger.warning("IG_MODEL_BACKEND=remote but IG_RISK_ENDPOINT_URL is unset; using rule-based scores.")
                 return None
             remote = RemoteRiskModel(url)
-            risk_model = lambda text: blend_risk_scores(text, remote.scores(text))  # noqa: E731
             _risk_model_source = "remote_endpoint"
             _risk_model_id_loaded = url
             _risk_model_rev_loaded = None
+            risk_model = lambda text: blend_risk_scores(text, remote.scores(text))  # noqa: E731
             logger.info("Using remote risk model at %s", url)
             return risk_model
 
@@ -427,7 +441,6 @@ def _init_risk_model() -> Optional[Callable[[str], Dict[str, float]]]:
                 except Exception:
                     tokenizer = AutoTokenizer.from_pretrained(base_tok_id)
 
-                risk_model = make_risk_estimator(model, tokenizer, device)
                 cue_attributor = SyntaxAlignedCueAttributor(
                     model=model,
                     tokenizer=tokenizer,
@@ -438,6 +451,9 @@ def _init_risk_model() -> Optional[Callable[[str], Dict[str, float]]]:
                 _risk_model_source = src_kind
                 _risk_model_id_loaded = target
                 _risk_model_rev_loaded = rev
+                # Set last: get_risk_model() reads it without the lock, so once
+                # it is visible the attributor and metadata must be too.
+                risk_model = make_risk_estimator(model, tokenizer, device)
                 logger.info("ModernBERT loaded successfully from %s (%s)!", src_kind, target)
                 return risk_model
             except Exception as exc:
@@ -446,20 +462,21 @@ def _init_risk_model() -> Optional[Callable[[str], Dict[str, float]]]:
         return None
 
 
-_init_risk_model()
-
-
 def get_risk_model() -> Optional[Callable[[str], Dict[str, float]]]:
-    """Retrieve or dynamically load ModernBERT risk estimator."""
+    """Return the risk estimator, loading it on first use.
+
+    The server loads it at startup (see _lifespan); other callers load it here.
+    """
     if risk_model is not None:
         return risk_model
     return _init_risk_model()
 
 
-# Global persistent services
+# Global persistent services. The risk model is not loaded yet, so the request
+# handlers set each tracker's risk_estimator_fn from get_risk_model() before use.
 MAX_HISTORY_TURNS = 25
-conversation_tracker = ConversationTracker(risk_estimator_fn=risk_model)
-protected_tracker = ConversationTracker(risk_estimator_fn=risk_model)
+conversation_tracker = ConversationTracker()
+protected_tracker = ConversationTracker()
 pseudonym_manager = DeterministicPseudonymManager(referents_only=True)
 pseudonym_states: Dict[str, ConversationState] = {}
 session_secret_hashes: Dict[str, str] = {}

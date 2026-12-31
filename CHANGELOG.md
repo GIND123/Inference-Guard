@@ -4,6 +4,10 @@ All notable changes to InferenceGuard are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- `web/api.py` loads the risk model at server startup, or on first use, instead of at import. The module now imports without torch or transformers; with the local backend, a missing dependency stops the server at startup ([#149](https://github.com/GIND123/Inference-Guard/issues/149)).
+
 ## 1.0.0 - 2026-12-31
 
 First versioned release. It covers all work merged into `main` from
