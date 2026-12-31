@@ -211,3 +211,7 @@ Or deploy using the standalone `hf_roberta_risk_model/` module with remote code 
 See [docs/HUGGINGFACE_ROBERTA_HOSTING.md](file:///c:/Users/annat/Downloads/Inference-Guard-main/docs/HUGGINGFACE_ROBERTA_HOSTING.md) for detailed instructions.
 
 
+
+## How to Cite
+
+If you use InferenceGuard in your research, please cite it. The citation metadata is in [CITATION.cff](CITATION.cff); on GitHub, the **Cite this repository** button in the sidebar turns it into APA or BibTeX. Changes in each release are listed in [CHANGELOG.md](CHANGELOG.md).

@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use InferenceGuard in your research, please cite it using the metadata below."
+type: software
+title: "InferenceGuard: Local-First Privacy Layer for Inferential Privacy"
+abstract: >-
+  InferenceGuard is a local-first layer that runs before text leaves user
+  control. It estimates how inferable attributes such as age, location,
+  occupation and education are from ordinary text, highlights the cues that
+  cause the risk, and produces a rewritten version that reduces inferential
+  leakage while keeping the user's intent. It also handles multi-turn leakage,
+  where individually harmless messages accumulate over a conversation.
+authors:
+  - given-names: Anna
+    family-names: Thomas
+  - given-names: Chatur
+    family-names: Bandaru
+  - given-names: Govind
+    family-names: Arun
+  - given-names: Yiwei
+    family-names: Jin
+  - given-names: Bingqi
+    family-names: Lian
+version: 1.0.0
+date-released: "2026-12-31"
+license: MIT
+repository-code: "https://github.com/GIND123/Inference-Guard"
+url: "https://github.com/GIND123/Inference-Guard"
+keywords:
+  - inferential privacy
+  - privacy-preserving rewriting
+  - large language models
+  - PII
