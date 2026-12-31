@@ -44,9 +44,9 @@ The profile-disjoint splits are committed under `data/splits/` and hashed in
 are ever missing, `python -m src.data.splits` regenerates them from the pinned
 SynthPAI revision, and `python scripts/check_splits.py` checks them.
 
-If you also need the raw SynthPAI comment text (it is CC-BY-NC-SA-4.0 and is
-**not** committed to this repository), fetch it before running anything that
-reads the raw corpus:
+The committed splits already contain the text of all 7,823 SynthPAI comments.
+They are CC BY-NC-SA 4.0, like SynthPAI itself (see [data/NOTICE](data/NOTICE)).
+Some scripts read the raw corpus file instead; fetch it before running them:
 
 ```bash
 python scripts/prepare_data.py
@@ -214,3 +214,7 @@ Or deploy using the standalone `hf_roberta_risk_model/` module with remote code 
 ## How to Cite
 
 If you use InferenceGuard in your research, please cite it. The citation metadata is in [CITATION.cff](CITATION.cff); on GitHub, the **Cite this repository** button in the sidebar turns it into APA or BibTeX. Changes in each release are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+The code is MIT licensed (see [LICENSE](LICENSE)). The default model weights (`AT707/inferenceguard-modernbert-risk` and `AT707/inferenceguard-rewriter-v1`) and the data files listed in [data/NOTICE](data/NOTICE), most of them derived from SynthPAI, are CC BY-NC-SA 4.0, which allows non-commercial use only. The full license text is in [data/LICENSE](data/LICENSE), and [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md#11-licences-of-data-and-models) covers the third-party models.
