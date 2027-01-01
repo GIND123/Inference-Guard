@@ -123,14 +123,65 @@ merged.
 
 ## Adding a new rewriting or redaction method
 
-A new method should be comparable with the existing ones in
-`src/evaluation/run.py`:
+A new method should be comparable with the existing four (`raw`, `presidio`,
+`prompt_baseline`, `qlora_sft`). You no longer edit `src/evaluation/run.py` to
+add one: methods register themselves.
 
-1. Implement it with a `rewrite(text) -> str` style interface.
-2. Register it as a method in `run_comparative_benchmark`.
-3. Add a unit test that runs without downloading models.
+1. Implement `rewrite(text) -> str`. That is the whole interface, described by
+   `inferenceguard.protocols.RewriteMethod`. Nothing to inherit from.
+2. Register a factory for it. The factory receives a `MethodContext` carrying
+   the shared subsystems and is called once per run, not once per sample, so
+   anything expensive belongs in the factory rather than in `rewrite`.
+
+   ```python
+   from inferenceguard.registry import MethodContext, register
+
+   class StripRareWords:
+       def rewrite(self, text: str) -> str:
+           ...
+
+   @register(
+       "strip_rare_words",
+       label="Strip rare words",
+       description="Removes low-frequency tokens that act as location cues.",
+       requires_models=False,
+   )
+   def build_strip_rare_words(context: MethodContext) -> StripRareWords:
+       return StripRareWords()
+   ```
+
+   If it belongs in this repository, register it in `src/evaluation/methods.py`
+   alongside the built-in four. Declare `requires_models` honestly: it is what
+   tells the harness whether your method can run in a no-download test.
+3. Add a unit test that runs without downloading models. Because the method is
+   now a plain object, you can build it with fakes and assert on its output
+   directly; see `tests/test_rewrite_method_registry.py`.
 4. Report its attack success rate, utility metrics and latency alongside the
-   existing rows.
+   existing rows. It appears in the table automatically, under the `label` you
+   registered.
+
+### Publishing a method from your own package
+
+You do not need a pull request here at all. Publish an entry point and our
+benchmark will discover it:
+
+```toml
+[project.entry-points."inferenceguard.rewrite_methods"]
+my-method = "mypackage.methods:build_my_method"
+```
+
+Then `python -m src.evaluation.run --methods raw my-method` compares yours
+against the baseline. A plugin that fails to import is logged and skipped rather
+than being fatal, but it stays unregistered, so asking for it by name raises
+instead of silently measuring raw text.
+
+### Replacing a pipeline subsystem
+
+The six subsystems `InferenceGuardPipeline` composes (pseudonym manager, risk
+estimator, cue attributor, rewriter service, utility evaluator, leakage tracker)
+each have a `typing.Protocol` in `inferenceguard.protocols` documenting the
+contract, including the invariants implementers must honour. Pass your own to
+the constructor. Nothing needs to subclass anything.
 
 ## Recognition
 

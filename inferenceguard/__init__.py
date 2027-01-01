@@ -38,6 +38,21 @@ on it:
   attributes, never the mean.** A text that leaks location badly and nothing
   else is a leak, not an average.
 
+Extending it
+------------
+
+The six subsystems `InferenceGuardPipeline` composes are described by
+`typing.Protocol`s in :mod:`inferenceguard.protocols`. Nothing has to inherit
+from them; an object with the right methods already satisfies the interface.
+
+A new rewriting or redaction method registers itself with
+:mod:`inferenceguard.registry`, and a method living in somebody else's package
+registers through an entry point, so it can be benchmarked alongside the
+built-in four without a pull request here::
+
+    [project.entry-points."inferenceguard.rewrite_methods"]
+    my-method = "mypackage.methods:build_my_method"
+
 Imports are resolved lazily (PEP 562), so ``import inferenceguard`` costs
 nothing and does not pull in torch. The dependency is imported when you first
 touch a name that needs it.
@@ -91,6 +106,26 @@ _EXPORTS = {
     "compare_reports": ("src.product.report", "compare"),
     # Evaluation.
     "compute_method_metrics": ("src.evaluation.privacy_metrics", "compute_method_metrics"),
+    # Extension points. These are the interfaces to implement when adding a
+    # subsystem, and the registry that lets a third-party package publish a
+    # comparable method without editing this repository. See
+    # `inferenceguard.protocols` and `inferenceguard.registry`.
+    "CueAttributor": ("inferenceguard.protocols", "CueAttributor"),
+    "LeakageTracker": ("inferenceguard.protocols", "LeakageTracker"),
+    "PseudonymManager": ("inferenceguard.protocols", "PseudonymManager"),
+    "RewriteMethod": ("inferenceguard.protocols", "RewriteMethod"),
+    "RewriterService": ("inferenceguard.protocols", "RewriterService"),
+    "RiskEstimator": ("inferenceguard.protocols", "RiskEstimator"),
+    "UtilityEvaluator": ("inferenceguard.protocols", "UtilityEvaluator"),
+    "MethodContext": ("inferenceguard.registry", "MethodContext"),
+    "MethodSpec": ("inferenceguard.registry", "MethodSpec"),
+    "UnknownMethodError": ("inferenceguard.registry", "UnknownMethodError"),
+    # Verbs are namespaced: bare `register` and `build` are far too generic for
+    # a top-level namespace somebody may star-import.
+    "available_rewrite_methods": ("inferenceguard.registry", "available"),
+    "build_rewrite_method": ("inferenceguard.registry", "build"),
+    "register_rewrite_method": ("inferenceguard.registry", "register"),
+    "rewrite_method_labels": ("inferenceguard.registry", "labels"),
 }
 
 __all__ = ["ATTRIBUTES", "__version__", *sorted(_EXPORTS)]
