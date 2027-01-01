@@ -16,14 +16,88 @@ There is no name or address here, but an attacker can still infer Boston from Gr
 
 The core idea is to protect what text implies, not just what it explicitly says, and to handle multi-turn leakage where individually harmless messages accumulate over a conversation.
 
+## Quickstart
+
+```bash
+pip install -e .
+```
+
+```python
+import inferenceguard as ig
+
+pipeline = ig.InferenceGuardPipeline.from_pretrained(device="cpu")
+result = pipeline.process_turn(
+    conversation_id="demo",
+    message="My co-op ends in December, and I take the Green Line to campus.",
+)
+
+print(result.protected_text)
+
+# Per attribute, before and after. Not one blended "privacy score".
+for name in ig.ATTRIBUTES:
+    before = result.risk_before.attributes[name].inferability_risk_score
+    after = result.risk_after.attributes[name].inferability_risk_score
+    print(f"{name:12s} {before:.2f} -> {after:.2f}")
+```
+
+Two things about that result are deliberate, and are the reason this library
+exists rather than another PII scrubber:
+
+- **Explicit and inferential risk are reported separately and never averaged.**
+  A text can be free of explicit PII and still be highly inferable. Collapsing
+  the two into one "privacy score" hides exactly the case we care about.
+- **The overall band is the maximum across attributes, never the mean.** A text
+  that leaks location badly and nothing else is a leak, not an average.
+
+## Architecture
+
+<p align="center">
+  <img src="docs/figures/fig_inferenceguard_stack.png" alt="The InferenceGuard stack: interfaces, orchestration, the explicit and inferential protection paths, extension points, execution targets, and the held-out evaluation band underneath" width="900" />
+</p>
+
+Read it top to bottom. Four front doors sit over one library. A turn goes
+through `InferenceGuardPipeline`, which fans out into two paths that are kept
+apart on purpose: the **explicit** path removes what the text *says*, and the
+**inferential** path addresses what it *implies*, which is where 90.5% of
+successful attribute inferences come from in the SynthPAI annotations.
+
+The **extension** layer is the part to look at if you want to contribute. Every
+subsystem is a `typing.Protocol` you can swap, and a new rewriting or redaction
+method is a `rewrite(text) -> str` object you register, from your own package if
+you prefer. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The **held-out evaluation** band is drawn underneath and detached because it
+touches nothing above it. The Phi-4-mini adversary is never used to train,
+select, filter or tune anything. That separation is what makes the numbers mean
+anything, including the unflattering ones:
+
+| method | attack success rate | 95% CI |
+|---|---|---|
+| Raw (no protection) | 0.365 | 0.301 to 0.434 |
+| Presidio (explicit PII only) | 0.360 | 0.297 to 0.429 |
+| Prompt-only rewrite | 0.185 | 0.137 to 0.245 |
+| Fine-tuned rewrite | 0.150 | 0.107 to 0.206 |
+
+Presidio, the standard tool for this job, is statistically indistinguishable
+from doing nothing against attribute inference, and is *worse* than raw text on
+three of the four attributes. Our own fine-tuned rewriter is not distinguishable
+from prompt-only at n=50, and we do not claim that it is.
+
+The figure regenerates with `python docs/figures/make_stack_figure.py`.
+
 ## Setup
 
 **Dataset:** SynthPAI `RobinSta/SynthPAI` - 300 synthetic profiles, 103 threads, 7,823 comments, CC-BY-NC-SA-4.0  
 **Models:** ModernBERT-base for risk, Qwen2.5-1.5B-Instruct for rewriter, Phi-4-mini-instruct for held-out attacker, Presidio for explicit PII baseline  
 
-**Core Dependencies:**
+**Core dependencies** are declared in `pyproject.toml` and installed by
+`pip install -e .`. Requires Python 3.11 or newer; CI tests 3.11, 3.12 and 3.13.
+
+Two extras are not pulled in automatically, because they are only needed to
+reproduce the evaluation rather than to use the library:
+
 ```bash
-pip install -q datasets huggingface_hub presidio-analyzer presidio-anonymizer spacy scikit-learn pandas matplotlib seaborn transformers torch peft trl fastapi uvicorn pyngrok
+pip install presidio-analyzer presidio-anonymizer spacy   # explicit-PII baseline
 python -m spacy download en_core_web_lg
 ```
 
