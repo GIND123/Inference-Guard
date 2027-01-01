@@ -5,7 +5,13 @@ import json
 import subprocess
 from pathlib import Path
 
-from scripts.check_eval_readiness import (
+import pytest
+
+# Guard above the heavy imports so this reports as skipped rather than
+# failing collection on a machine without the stack. See tests/README.md.
+pytest.importorskip("yaml", reason="needs optional PyYAML; see tests/README.md")
+
+from scripts.check_eval_readiness import (  # noqa: E402
     ADAPTER_MANIFEST_SCHEMA,
     check_readiness,
     register_adapter_manifest,

@@ -13,20 +13,27 @@ pytest.importorskip(
     "fastapi",
     reason="needs the optional fastapi dependency; see tests/README.md",
 )
-from fastapi.testclient import TestClient
 
-from src.conversation.pseudonyms import PersistentPseudonymManager
-from src.conversation.state import ConversationTracker
-from src.evaluation.attacker import Phi4MiniAttacker
-from src.evaluation.presidio_baseline import PresidioBaseline
-from src.evaluation.utility import UtilityEvaluator, check_degeneracy
-from src.product.risk_bands import Band, summarize
-from src.rewriter.generate_training_data import (
+# web/api.py calls _init_risk_model() at module scope, so importing it needs
+# the model stack whatever this module itself imports. Guarding on fastapi
+# alone left these erroring on a partial install. See tests/README.md and #149.
+pytest.importorskip("torch", reason="needs optional torch; see tests/README.md")
+pytest.importorskip("transformers", reason="needs optional transformers; see tests/README.md")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from src.conversation.pseudonyms import PersistentPseudonymManager  # noqa: E402
+from src.conversation.state import ConversationTracker  # noqa: E402
+from src.evaluation.attacker import Phi4MiniAttacker  # noqa: E402
+from src.evaluation.presidio_baseline import PresidioBaseline  # noqa: E402
+from src.evaluation.utility import UtilityEvaluator, check_degeneracy  # noqa: E402
+from src.product.risk_bands import Band, summarize  # noqa: E402
+from src.rewriter.generate_training_data import (  # noqa: E402
     generate_candidate_rewrites_heuristic,
     pareto_rejection_sample,
 )
-from src.risk_model.calibrate import compute_ece
-from web.api import app
+from src.risk_model.calibrate import compute_ece  # noqa: E402
+from web.api import app  # noqa: E402
 
 
 # -----------------------------------------------------------------------------

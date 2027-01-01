@@ -8,11 +8,18 @@ import pytest
 # failing collection without the stack. See tests/README.md.
 pytest.importorskip("fastapi", reason="needs optional fastapi; see tests/README.md")
 
-import secrets
-from fastapi.testclient import TestClient
+# web/api.py calls _init_risk_model() at module scope, so importing it needs
+# the model stack whatever this module itself imports. Guarding on fastapi
+# alone left these erroring on a partial install. See tests/README.md and #149.
+pytest.importorskip("torch", reason="needs optional torch; see tests/README.md")
+pytest.importorskip("transformers", reason="needs optional transformers; see tests/README.md")
 
-import web.api as api
-from src.sdk.support_agent import InferenceGuardSupportClient
+
+import secrets  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+import web.api as api  # noqa: E402
+from src.sdk.support_agent import InferenceGuardSupportClient  # noqa: E402
 
 
 client = TestClient(api.app)

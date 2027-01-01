@@ -4,14 +4,21 @@ import pytest
 # Guard above the heavy imports so this reports as skipped rather than
 # failing collection on a machine without the stack. See tests/README.md.
 pytest.importorskip("fastapi", reason="needs optional fastapi; see tests/README.md")
+
+# web/api.py calls _init_risk_model() at module scope, so importing it needs
+# the model stack whatever this module itself imports. Guarding on fastapi
+# alone left these erroring on a partial install. See tests/README.md and #149.
+pytest.importorskip("torch", reason="needs optional torch; see tests/README.md")
+pytest.importorskip("transformers", reason="needs optional transformers; see tests/README.md")
+
 """Integration tests for production FastAPI endpoints in InferenceGuard.
 These tests verify health checks, readiness probes, and request payload validation.
 TestClient executes requests against the application without starting a live web server."""
 
-import unittest
-from fastapi.testclient import TestClient
+import unittest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
-from src.api.app import app
+from src.api.app import app  # noqa: E402
 
 
 class TestApiProduction(unittest.TestCase):

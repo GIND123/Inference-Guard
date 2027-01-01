@@ -15,16 +15,23 @@ pytest.importorskip(
     "fastapi",
     reason="needs the optional fastapi dependency; see tests/README.md",
 )
-from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
-from src.api.app import app
-from src.api.ui_helpers import (
+# web/api.py calls _init_risk_model() at module scope, so importing it needs
+# the model stack whatever this module itself imports. Guarding on fastapi
+# alone left these erroring on a partial install. See tests/README.md and #149.
+pytest.importorskip("torch", reason="needs optional torch; see tests/README.md")
+pytest.importorskip("transformers", reason="needs optional transformers; see tests/README.md")
+
+from fastapi.testclient import TestClient  # noqa: E402
+from pydantic import ValidationError  # noqa: E402
+
+from src.api.app import app  # noqa: E402
+from src.api.ui_helpers import (  # noqa: E402
     PrivacySafeTelemetryLogger,
     SafeTelemetryEvent,
     render_highlighted_html_from_offsets,
 )
-from src.contracts.schemas import (
+from src.contracts.schemas import (  # noqa: E402
     AttributeName,
     AttributedCue,
     ConversationState,
@@ -32,14 +39,14 @@ from src.contracts.schemas import (
     RewriteMode,
     RiskBand,
 )
-from src.conversation.entity_map import DeterministicPseudonymManager
-from src.conversation.leakage import BayesianConversationLeakageTracker
-from src.evaluation.utility_metrics import BidirectionalUtilityEvaluator
-from src.pipeline.orchestrator import InferenceGuardPipeline
-from src.rewriter.inference import QwenPrivacyRewriterService
-from src.risk_model.attribution import SyntaxAlignedCueAttributor
-from src.risk_model.calibrate import AttributeTemperatureScaler
-from src.risk_model.predict import CalibratedRiskPredictor
+from src.conversation.entity_map import DeterministicPseudonymManager  # noqa: E402
+from src.conversation.leakage import BayesianConversationLeakageTracker  # noqa: E402
+from src.evaluation.utility_metrics import BidirectionalUtilityEvaluator  # noqa: E402
+from src.pipeline.orchestrator import InferenceGuardPipeline  # noqa: E402
+from src.rewriter.inference import QwenPrivacyRewriterService  # noqa: E402
+from src.risk_model.attribution import SyntaxAlignedCueAttributor  # noqa: E402
+from src.risk_model.calibrate import AttributeTemperatureScaler  # noqa: E402
+from src.risk_model.predict import CalibratedRiskPredictor  # noqa: E402
 
 
 @pytest.fixture

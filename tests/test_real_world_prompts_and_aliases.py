@@ -8,10 +8,17 @@ pytest.importorskip(
     "fastapi",
     reason="needs the optional fastapi dependency; see tests/README.md",
 )
-from fastapi.testclient import TestClient
 
-from web import api
-from web.api import app
+# web/api.py calls _init_risk_model() at module scope, so importing it needs
+# the model stack whatever this module itself imports. Guarding on fastapi
+# alone left these erroring on a partial install. See tests/README.md and #149.
+pytest.importorskip("torch", reason="needs optional torch; see tests/README.md")
+pytest.importorskip("transformers", reason="needs optional transformers; see tests/README.md")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from web import api  # noqa: E402
+from web.api import app  # noqa: E402
 
 
 @pytest.fixture
