@@ -304,6 +304,11 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
 
     from web import api  # loads the same module-level services the server does
 
+    # Importing web.api does not load the risk model; the server does that at
+    # startup. Load it here too, so cue_attributor is set and the timed path
+    # includes attribution as it does in production.
+    api.get_risk_model()
+
     risk_fn, risk_desc = load_risk_model(api, args.risk_checkpoint, args.device, args.no_risk_model)
     api.risk_model = risk_fn
     api.conversation_tracker = api.ConversationTracker(risk_estimator_fn=risk_fn)
