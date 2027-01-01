@@ -39,10 +39,22 @@ From the repo root, install the package (and its dependencies) in editable mode:
 ```bash
 pip install -e .
 ```
-The profile-disjoint splits are committed under `data/splits/` and hashed in
-`data/manifests/split_manifest.json`, so nothing needs downloading first. If they
-are ever missing, `python -m src.data.splits` regenerates them from the pinned
-SynthPAI revision, and `python scripts/check_splits.py` checks them.
+The profile-disjoint splits are committed under `data/splits/`, so no download
+is needed to check them. If the files are missing, `python -m src.data.splits`
+regenerates them from the pinned SynthPAI revision.
+
+Run both checks from the repository root before training:
+
+```bash
+python scripts/check_splits.py
+git diff --quiet HEAD -- data/splits/ data/manifests/split_manifest.json
+```
+
+The Python script checks profile assignments in `artifacts/profile_splits.json`
+for duplicates, overlap and the expected seed. It does not read the JSONL files.
+The Git command exits 0 if the tracked splits and manifest match the current
+commit and 1 if any differ or are missing. It prints no dataset content.
+Compare against `HEAD` because regeneration also rewrites the manifest.
 
 If you also need the raw SynthPAI comment text (it is CC-BY-NC-SA-4.0 and is
 **not** committed to this repository), fetch it before running anything that
@@ -72,9 +84,8 @@ python -m src.risk_model.train \
 ### 2. Build the rewriter SFT set and fine-tune the adapter
 The profile-disjoint splits are committed under `data/splits/` and hashed in
 `data/manifests/split_manifest.json`, so the splits themselves need no
-download, but the comment text they index does, via step 0 above. If the
-splits are ever missing, `python -m src.data.splits` regenerates them from the
-pinned SynthPAI revision, and `python scripts/check_splits.py` checks them.
+download, but the comment text they index does, via step 0 above. See
+[step 0](#0-install-locally) for regeneration and verification instructions.
 
 **v2 (single-turn prompt + position-controlled augmentation).** The v1 SFT set
 embedded one fixed two-shot primer in every training row, so 66.7% of the
