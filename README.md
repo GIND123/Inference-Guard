@@ -46,7 +46,7 @@ regenerates them from the pinned SynthPAI revision.
 Run both checks from the repository root before training:
 
 ```bash
-python scripts/check_splits.py
+python scripts/check_splits.py &&
 git diff --quiet HEAD -- data/splits/ data/manifests/split_manifest.json
 ```
 
@@ -56,9 +56,9 @@ The Git command exits 0 if the tracked splits and manifest match the current
 commit and 1 if any differ or are missing. It prints no dataset content.
 Compare against `HEAD` because regeneration also rewrites the manifest.
 
-If you also need the raw SynthPAI comment text (it is CC-BY-NC-SA-4.0 and is
-**not** committed to this repository), fetch it before running anything that
-reads the raw corpus:
+The committed splits already contain the text of all 7,823 SynthPAI comments.
+They are CC BY-NC-SA 4.0, like SynthPAI itself (see [data/NOTICE](data/NOTICE)).
+Some scripts read the raw corpus file instead; fetch it before running them:
 
 ```bash
 python scripts/prepare_data.py
@@ -82,10 +82,8 @@ python -m src.risk_model.train \
 ```
 
 ### 2. Build the rewriter SFT set and fine-tune the adapter
-The profile-disjoint splits are committed under `data/splits/` and hashed in
-`data/manifests/split_manifest.json`, so the splits themselves need no
-download, but the comment text they index does, via step 0 above. See
-[step 0](#0-install-locally) for regeneration and verification instructions.
+The committed splits include the comment text. See [step 0](#0-install-locally)
+for verification, regeneration and the separate raw corpus download.
 
 **v2 (single-turn prompt + position-controlled augmentation).** The v1 SFT set
 embedded one fixed two-shot primer in every training row, so 66.7% of the
@@ -225,3 +223,7 @@ Or deploy using the standalone `hf_roberta_risk_model/` module with remote code 
 ## How to Cite
 
 If you use InferenceGuard in your research, please cite it. The citation metadata is in [CITATION.cff](CITATION.cff); on GitHub, the **Cite this repository** button in the sidebar turns it into APA or BibTeX. Changes in each release are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+The code is MIT licensed (see [LICENSE](LICENSE)). The default model weights (`AT707/inferenceguard-modernbert-risk` and `AT707/inferenceguard-rewriter-v1`) and the data files listed in [data/NOTICE](data/NOTICE), most of them derived from SynthPAI, are CC BY-NC-SA 4.0, which allows non-commercial use only. The full license text is in [data/LICENSE](data/LICENSE), and [docs/REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md#11-licences-of-data-and-models) covers the third-party models.

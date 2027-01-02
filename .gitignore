@@ -28,3 +28,7 @@ artifacts/rewriter_qlora/tokenizer_config.json
 .env
 .env.*
 !.env.example
+
+# External corpora fetched by scripts/fetch_external_corpora.py. Several
+# are non-commercial or carry custom licenses; never commit them.
+data/external/

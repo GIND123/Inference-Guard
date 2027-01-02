@@ -54,8 +54,8 @@ exact download commands; `--download` fetches a source into `data/external/`.
 
 The composer's carriers are hand-written. To scale register and domain coverage:
 
-- **[HuggingFaceH4/no_robots](https://huggingface.co/datasets/HuggingFaceH4/no_robots)** (10K human-written prompts, CC-BY-4.0... check card) — real user-LLM prompts across categories (generation, coding, advice). Filter to question-style prompts, strip any PII, use as carriers.
-- **[WizardLM alpaca-evol / evol-instruct datasets](https://huggingface.co/datasets/WizardLM/Evol-Instruct-110K)** — more volume, more template-y; dedupe before use.
+- **[HuggingFaceH4/no_robots](https://huggingface.co/datasets/HuggingFaceH4/no_robots)** (10K human-written prompts, CC BY-NC 4.0: non-commercial) — real user-LLM prompts across categories (generation, coding, advice). Filter to question-style prompts, strip any PII, use as carriers.
+- ~~WizardLM/Evol-Instruct-110K~~: **dead ID.** The Hugging Face Hub no longer serves this dataset (HTTP 401, checked 2026-12-31). Do not use it until a replacement and its license have been checked.
 - **[fka/awesome-chatgpt-prompts](https://huggingface.co/datasets/fka/awesome-chatgpt-prompts)** (CC0) — prompt-style seeds.
 
 **Pipeline:** strip entities from each prompt (`persona_banks.neutralize_text` + Presidio), keep only prompts with a clear question/request, then compose with persona injection at controlled positions.
